@@ -1,0 +1,165 @@
+@import "tailwindcss";
+
+@variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root,
+  .light {
+    --background: 130 20% 97%;
+    --foreground: 160 24% 8%;
+
+    --surface: 130 15% 93%;
+    --surface-foreground: 160 24% 8%;
+
+    --muted: 130 15% 93%;
+    --muted-foreground: 155 8% 40%;
+
+    --border: 140 10% 84%;
+    --input: 140 10% 84%;
+    --ring: 74 90% 58%;
+
+    --brand: 74 90% 58%;
+    --brand-foreground: 160 24% 8%;
+    --brand-subtle: 74 60% 88%;
+    --brand-subtle-foreground: 74 70% 20%;
+
+    --success: 142 55% 32%;
+    --success-subtle: 142 45% 88%;
+
+    --danger: 11 80% 45%;
+    --danger-subtle: 11 70% 90%;
+
+    --warning: 40 85% 38%;
+    --warning-subtle: 44 75% 88%;
+
+    --coral: 11 80% 45%;
+  }
+
+  .dark {
+    --background: 222 12% 5%;
+    --foreground: 220 18% 96%;
+
+    --surface: 220 10% 9%;
+    --surface-foreground: 220 18% 96%;
+
+    --muted: 220 8% 13%;
+    --muted-foreground: 220 8% 66%;
+
+    --border: 220 8% 21%;
+    --input: 220 8% 22%;
+    --ring: 74 90% 58%;
+
+    --brand: 74 90% 58%;
+    --brand-foreground: 222 12% 5%;
+    --brand-subtle: 74 55% 12%;
+    --brand-subtle-foreground: 74 85% 70%;
+
+    --success: 142 55% 45%;
+    --success-subtle: 142 40% 12%;
+
+    --danger: 11 100% 64%;
+    --danger-subtle: 11 55% 13%;
+
+    --warning: 44 89% 61%;
+    --warning-subtle: 44 55% 12%;
+
+    --coral: 11 100% 64%;
+  }
+}
+
+@theme inline {
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Sora", "Plus Jakarta Sans", ui-sans-serif, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", "Cascadia Code", Consolas, monospace;
+
+  --color-background: hsl(var(--background));
+  --color-foreground: hsl(var(--foreground));
+
+  --color-surface: hsl(var(--surface));
+  --color-surface-foreground: hsl(var(--surface-foreground));
+
+  --color-muted: hsl(var(--muted));
+  --color-muted-foreground: hsl(var(--muted-foreground));
+
+  --color-border: hsl(var(--border));
+  --color-input: hsl(var(--input));
+  --color-ring: hsl(var(--ring));
+
+  --color-brand: hsl(var(--brand));
+  --color-brand-foreground: hsl(var(--brand-foreground));
+  --color-brand-subtle: hsl(var(--brand-subtle));
+  --color-brand-subtle-foreground: hsl(var(--brand-subtle-foreground));
+
+  --color-success: hsl(var(--success));
+  --color-success-subtle: hsl(var(--success-subtle));
+
+  --color-danger: hsl(var(--danger));
+  --color-danger-subtle: hsl(var(--danger-subtle));
+
+  --color-warning: hsl(var(--warning));
+  --color-warning-subtle: hsl(var(--warning-subtle));
+
+  --color-coral: hsl(var(--coral));
+}
+
+@layer base {
+  * {
+    border-color: hsl(var(--border));
+  }
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+  body {
+    background-color: hsl(var(--background));
+    color: hsl(var(--foreground));
+    font-family: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  ::selection {
+    background: hsl(var(--brand));
+    color: hsl(var(--brand-foreground));
+  }
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background-color: hsl(var(--border));
+    border-radius: 9999px;
+    border: 2px solid transparent;
+    background-clip: padding-box;
+  }
+}
+
+@utility display-title {
+  font-family: "Sora", "Plus Jakarta Sans", ui-sans-serif, sans-serif;
+  font-weight: 700;
+  text-transform: none;
+  letter-spacing: 0;
+  line-height: 1.08;
+}
+
+@utility mono-label {
+  font-family: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: uppercase;
+}
+
+@keyframes collapsible-down {
+  from { height: 0; }
+  to { height: var(--radix-collapsible-content-height); }
+}
+@keyframes collapsible-up {
+  from { height: var(--radix-collapsible-content-height); }
+  to { height: 0; }
+}
+.animate-collapsible-down { animation: collapsible-down 180ms ease-out; }
+.animate-collapsible-up { animation: collapsible-up 180ms ease-out; }
