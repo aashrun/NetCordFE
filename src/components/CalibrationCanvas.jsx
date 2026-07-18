@@ -63,7 +63,14 @@ function projectPoint(H, X, Y) {
   return [(H[0] * X + H[1] * Y + H[2]) / w, (H[3] * X + H[4] * Y + H[5]) / w];
 }
 
-export default function CalibrationCanvas({ matchId, onSaved, initialPoints }) {
+export default function CalibrationCanvas({
+  matchId,
+  onSaved,
+  initialPoints,
+  imageSrc,
+  onConfirm,
+  confirmLabel = 'Confirm corners',
+}) {
   const imgRef = useRef(null);
   const [rect, setRect] = useState(null); // image bounding rect within padded wrap
   const [points, setPoints] = useState([]); // normalized-to-image [x, y], may be <0 or >1
@@ -119,7 +126,8 @@ export default function CalibrationCanvas({ matchId, onSaved, initialPoints }) {
       // Clamp to [0,1] for the pipeline (it works in image space); corners in
       // the margin still give the right homography direction.
       const clamped = points.map(([x, y]) => [Math.max(0, Math.min(1, x)), Math.max(0, Math.min(1, y))]);
-      await saveCalibration(matchId, clamped);
+      if (onConfirm) await onConfirm(clamped);
+      else await saveCalibration(matchId, clamped);
       onSaved?.();
     } catch (err) {
       setError(err.message);
@@ -156,7 +164,7 @@ export default function CalibrationCanvas({ matchId, onSaved, initialPoints }) {
             Reset
           </Button>
           <Button size="sm" disabled={points.length !== 4 || saving} onClick={save}>
-            {saving ? 'Saving…' : 'Confirm corners'}
+            {saving ? 'Saving…' : confirmLabel}
           </Button>
         </div>
       </div>
@@ -171,7 +179,7 @@ export default function CalibrationCanvas({ matchId, onSaved, initialPoints }) {
       >
         <img
           ref={imgRef}
-          src={`/api/matches/${matchId}/frame`}
+          src={imageSrc || `/api/matches/${matchId}/frame`}
           alt="Reference frame for court calibration"
           className="block w-full rounded-sm"
           draggable={false}

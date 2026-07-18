@@ -13,7 +13,7 @@ function BrandMark() {
     <img
       src="/NetCord-Logo.png"
       alt="NetCord"
-      className="h-24 w-[300px] max-w-[72vw] object-contain sm:h-28 sm:w-[340px]"
+      className="h-20 w-[270px] max-w-[68vw] object-contain sm:h-24 sm:w-[300px]"
     />
   );
 }

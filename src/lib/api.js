@@ -173,3 +173,23 @@ export const createTestingWorkspace = (matchId, stage) =>
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ stage }),
   });
+
+export const saveTestingWorkspaceReview = (matchId, stage, experimentId, review) =>
+  apiFetch(`/api/testing/matches/${matchId}/workspaces/${experimentId}/review?stage=${stage}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(review),
+  });
+
+export const saveTestingWorkspaceLabels = (matchId, stage, experimentId, labels) =>
+  apiFetch(`/api/testing/matches/${matchId}/workspaces/${experimentId}/labels?stage=${stage}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(labels),
+  });
+
+export const runTestingWorkspace = (matchId, stage, experimentId) =>
+  apiFetch(`/api/testing/matches/${matchId}/workspaces/${experimentId}/run?stage=${stage}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+  });

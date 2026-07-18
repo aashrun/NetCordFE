@@ -140,7 +140,7 @@ export default function Sidebar() {
       >
         <div
           className={cn(
-            'flex h-24 items-center px-3',
+            'flex h-20 items-center px-3',
             collapsed && 'justify-center px-0'
           )}
         >
@@ -150,7 +150,7 @@ export default function Sidebar() {
               alt="NetCord"
               className={cn(
                 'shrink-0 object-contain',
-                collapsed ? 'h-12 w-12' : 'h-[84px] w-[188px]'
+                collapsed ? 'h-11 w-11' : 'h-[70px] w-[164px]'
               )}
             />
           </div>

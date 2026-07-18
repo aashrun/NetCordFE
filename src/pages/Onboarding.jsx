@@ -37,7 +37,7 @@ function BrandMark() {
     <img
       src="/NetCord-Logo.png"
       alt="NetCord"
-      className="h-24 w-[300px] max-w-[72vw] object-contain sm:h-28 sm:w-[340px]"
+      className="h-20 w-[270px] max-w-[68vw] object-contain sm:h-24 sm:w-[300px]"
     />
   );
 }
@@ -411,14 +411,14 @@ export default function Onboarding() {
   return (
     <div className="relative min-h-screen overflow-hidden bg-surface text-foreground">
       <CourtLines />
-      <header className="relative z-10 mx-auto flex h-32 w-full max-w-7xl items-center justify-between px-5 sm:px-8">
+      <header className="relative z-10 mx-auto flex h-28 w-full max-w-7xl items-center justify-between px-5 sm:px-8">
         <BrandMark />
         <LogoutButton variant="ghost" size="sm">
           Log out
         </LogoutButton>
       </header>
 
-      <main className="relative z-10 mx-auto grid min-h-[calc(100vh-8rem)] w-full max-w-7xl gap-6 px-5 pb-8 pt-4 sm:px-8 lg:grid-cols-[minmax(340px,0.78fr)_minmax(0,1.22fr)] lg:items-start lg:pb-10">
+      <main className="relative z-10 mx-auto grid min-h-[calc(100vh-7rem)] w-full max-w-7xl gap-6 px-5 pb-8 pt-4 sm:px-8 lg:grid-cols-[minmax(340px,0.78fr)_minmax(0,1.22fr)] lg:items-start lg:pb-10">
         <section className="rounded-lg border border-border bg-background/86 p-5 shadow-[0_24px_80px_rgba(0,0,0,0.12)] backdrop-blur dark:bg-background/78">
           <div className="mb-5">
             <Badge variant="brand" className="mono-label rounded-md">
