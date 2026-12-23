@@ -37,7 +37,7 @@ function PickPlayer({ url, broken, onBroken, side, onPick, onDuration }) {
   };
   const half = (value, place, text) => (
     <button
-      type="button" onClick={() => onPick(value)} aria-pressed={side === value}
+      type="button" onClick={() => onPick(value, broken ? null : video.current?.currentTime)} aria-pressed={side === value}
       className={cn(
         'group absolute inset-x-0 flex justify-center p-3 outline-none sm:p-4 transition-colors focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-ring',
         place, side === value ? 'bg-brand/25 ring-4 ring-inset ring-brand' : 'hover:bg-white/10'
@@ -73,7 +73,7 @@ function PickPlayer({ url, broken, onBroken, side, onPick, onDuration }) {
           <RefreshCw className="h-4 w-4" /> Show another moment
         </button>
       )}
-      {broken && <p className="mt-3 text-[15px] text-muted-foreground">Your browser cannot show this video, but NetCord can read it. So here is a drawing instead.</p>}
+      {broken && <p className="mt-3 text-[15px] text-muted-foreground">Your browser cannot show this video, but NetCord can read it. So here is a drawing instead: choose where the player stands at the start of the video.</p>}
     </div>
   );
 }
@@ -103,6 +103,7 @@ export default function NewMatch() {
   const [broken, setBroken] = useState(false);
   const [duration, setDuration] = useState(null);
   const [side, setSide] = useState(null);
+  const [pickedAt, setPickedAt] = useState(null);               // second of the picture they were pointed at in: later the players change ends
   const [subject, setSubject] = useState(null);                 // 'self' (own player) or 'other' (somebody to study)
   const [playerId, setPlayerId] = useState(query.get('player') || (players.length === 1 ? players[0].id : null));
   const [label, setLabel] = useState('');
@@ -130,7 +131,7 @@ export default function NewMatch() {
   const start = async () => {
     setError(null);
     setSent(0);
-    const job = uploadMatch({ file, title: title.trim(), playerId, playerSide: side, analysisSubject: subject, focusLabel: subject === 'other' ? label.trim() : '', quickTest: quick }, setSent);
+    const job = uploadMatch({ file, title: title.trim(), playerId, playerSide: side, pickedAt, analysisSubject: subject, focusLabel: subject === 'other' ? label.trim() : '', quickTest: quick }, setSent);
     sending.current = job;
     try {
       const match = await job.promise;
@@ -179,7 +180,7 @@ export default function NewMatch() {
         <div className="max-w-4xl">
           <PickPlayer
             url={url} broken={broken} onBroken={() => setBroken(true)} onDuration={setDuration} side={side}
-            onPick={(s) => { setSide(s); window.setTimeout(() => setStep(3), 260); }}
+            onPick={(s, at) => { setSide(s); setPickedAt(at ?? null); window.setTimeout(() => setStep(3), 260); }}
           />
         </div>
       </StepFrame>

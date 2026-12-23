@@ -2,6 +2,7 @@ import { Lightbulb } from 'lucide-react';
 import Section from './Section.jsx';
 import CameraPlace from '../court/CameraView.jsx';
 import { cn } from '../../lib/utils.js';
+import { clock } from '../../lib/words.js';
 
 const GRADE = {
   great: 'A very good camera place',
@@ -10,6 +11,8 @@ const GRADE = {
   poor: 'A difficult camera place',
 };
 const LEVEL = { high: { word: 'Close', bars: 3 }, medium: { word: 'Fairly close', bars: 2 }, low: { word: 'Rough', bars: 1 } };
+
+const inWords = (a) => (a.length < 2 ? a.join('') : `${a.slice(0, -1).join(', ')} and ${a[a.length - 1]}`);
 
 // The camera report gives the typical error; half as much again covers most cases.
 const within = (v, step, least) => (v == null ? null : Math.max(least, Math.ceil((1.5 * v) / step) * step));
@@ -35,9 +38,7 @@ function Row({ label, level, mine, theirs, unit }) {
 export default function HowSure({ match, report, names }) {
   const view = match.court?.report;
   if (!view) return null;
-  const side = match.playerSide || 'near';
-  const e = view.expected || {};
-  const [me, op] = [e[side] || {}, e[side === 'near' ? 'far' : 'near'] || {}];
+  const { you: me, them: op } = report.expected;
   const cam = view.camera || {};
   const seen = view.visible || {};
   const hidden = seen.corners_hidden || [];
@@ -50,6 +51,10 @@ export default function HowSure({ match, report, names }) {
     hidden.length ? `. ${hidden.length === 1 ? 'One corner was' : `${hidden.length} corners were`} outside the picture, so we worked out where ${hidden.length === 1 ? 'it is' : 'they are'} from the rest of the lines` : ''}.`;
   const self = names.you === 'You';
   const swap = (t) => (self ? t : t.replace('for you', `for ${names.short}`));
+
+  const ends = match.stats?.ends;
+  const changes = ends?.changes || [];
+  const alike = ends?.alike && (match.meta?.duration_sec ?? 0) >= 300;       // too short for a change of ends: nothing to say
 
   return (
     <Section title="How exact are these numbers?" sub={view.note}>
@@ -74,6 +79,16 @@ export default function HowSure({ match, report, names }) {
             <Row label={self ? 'How far you ran' : 'How far they ran'} level={view.trust?.distance} mine={within(me.distance_percent, 1, 5)} theirs={within(op.distance_percent, 1, 5)} unit="%" />
             <Row label={self ? 'How fast you were' : 'How fast they were'} level={view.trust?.speed} mine={within(me.speed_percent, 1, 5)} theirs={within(op.speed_percent, 1, 5)} unit="%" />
           </div>
+          {changes.length > 0 && (
+            <p className="mt-4 text-sm leading-6 text-muted-foreground">
+              {self ? 'You' : 'The players'} changed ends at {inWords(changes.map(clock))}. We know both players by their clothes, so every number stays with the right person.
+            </p>
+          )}
+          {alike && (
+            <p className="mt-4 rounded-lg bg-warning-subtle px-4 py-3 text-sm leading-6 text-foreground">
+              Both players wear nearly the same clothes. If they changed ends in this video, we could not see it, and the numbers of the two are mixed up.
+            </p>
+          )}
           {!report.strokes.trusted && report.facts.rallies > 0 && (
             <p className="mt-4 text-sm leading-6 text-muted-foreground">
               We do not name the shots (smash, drop, clear …) in this match. From this camera the names would be wrong too often.

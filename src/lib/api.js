@@ -126,12 +126,13 @@ export async function getFrame(id) {
 
 // Sends the video. `onProgress` gets the share that has arrived (0-1); fetch
 // cannot tell, so this one uses XMLHttpRequest. Returns { promise, cancel }.
-export function uploadMatch({ file, title, playerId, playerSide, analysisSubject, focusLabel, quickTest }, onProgress) {
+export function uploadMatch({ file, title, playerId, playerSide, pickedAt, analysisSubject, focusLabel, quickTest }, onProgress) {
   const form = new FormData();
   // the text fields first: the server can then refuse before the whole video is there
   form.append('playerId', playerId);
   if (title) form.append('title', title);
   if (playerSide) form.append('playerSide', playerSide);
+  if (pickedAt != null) form.append('pickedAt', String(pickedAt));
   if (analysisSubject) form.append('analysisSubject', analysisSubject);
   if (focusLabel) form.append('focusLabel', focusLabel);
   if (quickTest) form.append('maxFrames', '300');
