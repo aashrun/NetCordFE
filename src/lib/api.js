@@ -138,6 +138,14 @@ export const saveCalibration = (matchId, corners) =>
 
 export const deleteMatch = (id) => apiFetch(`/api/matches/${id}`, { method: 'DELETE' });
 
+// Re-run the pipeline; autoCalibrate=true discards saved corners so the court is detected again.
+export const reprocessMatch = (id, autoCalibrate = true) =>
+  apiFetch(`/api/matches/${id}/reprocess`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ autoCalibrate }),
+  });
+
 export const correctRallyWinner = (matchId, rallyId, winner) =>
   apiFetch(`/api/matches/${matchId}/rallies/${rallyId}/winner`, {
     method: 'POST',

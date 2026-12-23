@@ -125,7 +125,12 @@ export default function CalibrationCanvas({
     try {
       // Clamp to [0,1] for the pipeline (it works in image space); corners in
       // the margin still give the right homography direction.
-      const clamped = points.map(([x, y]) => [Math.max(0, Math.min(1, x)), Math.max(0, Math.min(1, y))]);
+      // Corners may sit OUTSIDE the frame (camera close to the court cuts the
+      // near baseline off) — keep them where the user dragged them; the
+      // backend fits the court to the painted lines that are visible.
+      // Auto-detected corners of a partial view (portrait phone video, zoomed
+      // pan) can lie far outside the frame; only guard against absurd values.
+      const clamped = points.map(([x, y]) => [Math.max(-3, Math.min(4, x)), Math.max(-3, Math.min(4, y))]);
       if (onConfirm) await onConfirm(clamped);
       else await saveCalibration(matchId, clamped);
       onSaved?.();

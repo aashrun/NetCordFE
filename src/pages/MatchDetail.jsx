@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { AlertTriangle, ArrowLeft, Brain, Crosshair, Gauge, Target } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, Brain, Crosshair, Gauge, RotateCcw, Target } from 'lucide-react';
 import { Button } from '../components/ui/button.jsx';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card.jsx';
 import { Progress } from '../components/ui/progress.jsx';
@@ -8,7 +8,8 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from '../components/ui/tabs.
 import { Badge } from '../components/ui/badge.jsx';
 import { StatusBadge, MonoStat, ZoneGrid } from '../components/shared.jsx';
 import CalibrationCanvas from '../components/CalibrationCanvas.jsx';
-import { getMatch, deleteMatch, correctRallyWinner, correctShotStroke } from '../lib/api.js';
+import BrainPanel from '../components/BrainPanel.jsx';
+import { getMatch, deleteMatch, correctRallyWinner, correctShotStroke, reprocessMatch } from '../lib/api.js';
 
 function MetaChips({ match }) {
   const m = match.meta;
@@ -37,9 +38,37 @@ function MetaChips({ match }) {
       {match.court?.corners_source === 'auto' && (
         <Badge variant="brand" className="mono-label">auto-calibrated</Badge>
       )}
+      {match.court?.camera?.reliable && (
+        <Badge
+          variant="muted"
+          className="mono-label"
+          title="Camera position recovered from the court lines (metres from the near baseline)"
+        >
+          camera {match.court.camera.height_m}m high · {match.court.camera.behind_baseline_m}m behind · tilt{' '}
+          {match.court.camera.tilt_deg}°
+        </Badge>
+      )}
       {q?.one_sided_fit && (
         <Badge variant="danger" className="mono-label">check corner placement — recalibrate</Badge>
       )}
+      {match.court?.view?.off_view_fraction > 0.05 && (
+        <Badge variant="muted" className="mono-label">
+          {Math.round(match.court.view.off_view_fraction * 100)}% off-court frames ignored
+        </Badge>
+      )}
+      {match.court?.drift?.camera_moved && (
+        <Badge variant="warning" className="mono-label">camera may have moved</Badge>
+      )}
+      {match.court?.camera_motion?.tracking && (
+        <Badge variant="muted" className="mono-label" title="The camera pans or zooms; the court was tracked frame by frame and every detection mapped back to one view">
+          moving camera · court tracked {Math.round((match.court.camera_motion.tracking.tracked_fraction || 0) * 100)}%
+        </Badge>
+      )}
+      {(match.court?.camera?.warnings || []).map((w) => (
+        <Badge key={w} variant="warning" className="mono-label" title="Recording protocol: tripod 2.5–4 m high, centred behind one baseline, whole court in frame">
+          {w}
+        </Badge>
+      ))}
     </div>
   );
 }
@@ -181,10 +210,9 @@ function InsightReport({ match }) {
 const PLAYER_DOT = { near: '#c6f432', far: '#ff6a48' };
 
 const STROKE_OPTIONS = [
-  'short serve', 'flick serve',
-  'smash', 'half smash', 'drop', 'clear', 'rear attack',
-  'dribble', 'cross net', 'lift', 'flat lift', 'push', 'attacking push', 'tap', 'net shot',
-  'block', 'cross convert', 'drive', 'mid shot', 'unclear',
+  'short serve', 'long serve',
+  'smash', 'half smash', 'drop', 'clear',
+  'net shot', 'cross net', 'block', 'lift', 'push', 'tap', 'drive', 'unclear',
 ];
 
 function RallyBreakdown({ match }) {
@@ -363,10 +391,22 @@ function RallyBreakdown({ match }) {
                     ))}
                   </select>
                   {correctedStroke && <Badge variant="brand" className="mono-label">relabeled</Badge>}
-                  <Badge variant="outline" className="mono-label">{s.direction}</Badge>
-                  {s.hand === 'backhand' && <Badge variant="warning" className="mono-label">backhand</Badge>}
+                  {s.direction && <Badge variant="outline" className="mono-label">{s.direction}</Badge>}
+                  {s.hitSource === 'swing' && (
+                    <Badge
+                      variant="outline"
+                      className="mono-label"
+                      title="The shuttle was out of view: this contact was detected from the player's swing"
+                    >
+                      from swing
+                    </Badge>
+                  )}
+                  {s.aboveNet != null && (
+                    <Badge variant="muted" className="mono-label">{s.aboveNet ? 'above net' : 'below net'}</Badge>
+                  )}
                   <span className="mono-label text-muted-foreground">
-                    {s.zone} → {s.destZone} · {s.speedProxy} m/s · apex {s.apex}
+                    {s.zone}{s.destZone ? ` → ${s.destZone}` : ''}{s.speedProxy != null ? ` · ${s.speedProxy} m/s` : ''}
+                    {s.strokeProb != null ? ` · ${Math.round(s.strokeProb * 100)}% sure` : ''}
                   </span>
                   <Badge
                     variant={s.confidence === 'high' ? 'brand' : s.confidence === 'medium' ? 'muted' : 'danger'}
@@ -385,8 +425,10 @@ function RallyBreakdown({ match }) {
           );
         })}
         <p className="mt-3 text-xs text-muted-foreground">
-          Stroke labels are rule-based v1 from shuttle flight + player pose. Low-confidence rows usually
-          mean the shuttle was lost mid-exchange — 60fps recordings will improve this substantially.
+          {shots.method?.includes('strokes_v2')
+            ? 'Contacts come from a learned hit detector and strokes from a classifier trained on 33k labelled pro strokes; on held-out pro footage they score ~83% (contacts) and ~71% (stroke type). '
+            : 'Stroke labels are rule-based from shuttle flight + player pose. '}
+          Low-confidence rows usually mean the shuttle was lost mid-exchange. Relabels here become training data.
         </p>
       </CardContent>
     </Card>
@@ -437,12 +479,14 @@ export default function MatchDetail() {
     if (cornersAutoUrl) {
       fetch(cornersAutoUrl)
         .then((r) => r.json())
-        .then((d) => setAutoCorners(d?.corners || null))
+        // Don't pre-fill a suggestion that failed the players-on-court check.
+        .then((d) => setAutoCorners(d?.plausible === false ? null : d?.corners || null))
         .catch(() => {});
     }
   }, [cornersAutoUrl]);
 
-  const load = useCallback(() => getMatch(id).then(setMatch).catch((e) => setError(e.message)), [id]);
+  // Bumped whenever an action restarts the pipeline, so progress polling resumes.
+  const [pollKey, setPollKey] = useState(0);
 
   useEffect(() => {
     let timer;
@@ -457,7 +501,7 @@ export default function MatchDetail() {
         .catch((e) => setError(e.message));
     poll();
     return () => clearTimeout(timer);
-  }, [id]);
+  }, [id, pollKey]);
 
   if (error) return <p className="text-danger">{error}</p>;
   if (!match) return null;
@@ -480,6 +524,24 @@ export default function MatchDetail() {
           <MetaChips match={match} />
         </div>
         <div className="flex gap-2">
+          {['awaiting_calibration', 'failed', 'done'].includes(match.status) && (
+            <Button
+              variant="outline"
+              title="Run the full pipeline again with automatic court detection"
+              onClick={async () => {
+                if (match.status === 'done' && !window.confirm('Re-run the whole analysis with automatic court detection? Current results will be replaced.')) return;
+                try {
+                  await reprocessMatch(id, true);
+                  setRecalibrating(false);
+                  setPollKey((k) => k + 1);
+                } catch (e) {
+                  setError(e.message);
+                }
+              }}
+            >
+              <RotateCcw /> {match.status === 'done' ? 'Re-run analysis' : 'Retry automatic detection'}
+            </Button>
+          )}
           {match.status === 'done' && (
             <Button variant="outline" onClick={() => setRecalibrating(!recalibrating)}>
               <Crosshair /> {recalibrating ? 'Hide calibration' : 'Recalibrate'}
@@ -533,7 +595,7 @@ export default function MatchDetail() {
               initialPoints={autoCorners}
               onSaved={() => {
                 setRecalibrating(false);
-                load();
+                setPollKey((k) => k + 1);
               }}
             />
           </CardContent>
@@ -571,6 +633,8 @@ export default function MatchDetail() {
               ))}
             </div>
           </div>
+
+          <BrainPanel match={match} />
 
           <RallyBreakdown match={match} />
 
