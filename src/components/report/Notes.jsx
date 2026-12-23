@@ -7,12 +7,16 @@ import { cn } from '../../lib/utils.js';
 export default function Notes({ report, names }) {
   const self = names.you === 'You';
   if (!report.notes.length) {
+    const { won, lost, known } = report.score;
+    let more = '';
+    if (!known) more = ' Tell us who won the rallies and we can look at which ones are won and lost.';
+    else if (won + lost < 30) more = ` A whole match has more rallies. Then we can see which kind ${self ? 'you win and which you lose' : `${names.you} wins and loses`}.`;
     return (
       <Section title="What stood out">
         <p className="max-w-xl text-[17px] leading-7 text-foreground">
           {report.enough === false
             ? `This video is too short to say how ${self ? 'you play' : `${names.you} plays`}. Film a whole game and you find it here.`
-            : `Nothing unusual. ${self ? 'You' : names.you} and the opponent moved about the same, and ${self ? 'you' : names.you} used the whole court.${report.score.open > 0 ? ' Tell us who won the rallies and we can look at which ones are won and lost.' : ''}`}
+            : `Nothing unusual. ${self ? 'You' : names.you} and the opponent moved about the same, and ${self ? 'you' : names.you} used the whole court.${more}`}
         </p>
       </Section>
     );

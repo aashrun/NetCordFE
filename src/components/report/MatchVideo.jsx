@@ -222,6 +222,7 @@ export default function MatchVideo({ match, report, names, onReport }) {
 
   const longest = useMemo(() => [...rallies].sort((x, y) => y.seconds - x.seconds).slice(0, 5).map((r) => r.id), [rallies]);
   const decidedCount = rallies.length - undecided.length;
+  const seenCount = rallies.filter((r) => r.winnerFrom === 'serve').length;
   const filters = FILTERS.filter((f) => f.key === 'all' || (f.key === 'longest' ? rallies.length > 6 : decidedCount > 0 && rallies.some(f.test)));
   const chosen = filters.find((f) => f.key === filter) || filters[0];
   const shown = chosen.key === 'longest' ? longest.map((id) => rallies.find((r) => r.id === id)) : rallies.filter(chosen.test);
@@ -324,18 +325,23 @@ export default function MatchVideo({ match, report, names, onReport }) {
             <div className="mb-4">
               <p className="text-[15px] font-semibold text-foreground">Who won the rallies?</p>
               <p className="mt-1 text-sm leading-6 text-muted-foreground">
-                {decidedCount > 0
+                {seenCount > 0
+                  ? `The winner serves next. That is how we know ${seenCount} of ${rallies.length}. If one is wrong, tap the other name.`
+                  : decidedCount > 0
                   ? `${decidedCount} of ${rallies.length} done. Tell us the rest and the report shows which rallies ${names.you === 'You' ? 'you win' : `${names.you} wins`}.`
                   : `The video cannot always show it. We play the end of every rally and you tap the winner. The report then shows which rallies ${names.you === 'You' ? 'you win' : `${names.you} wins`}.`}
               </p>
               <Button className="mt-3" onClick={() => showEnd(nextToAsk(asked?.number ?? 0, rallies))}>
-                {decidedCount > 0 ? 'Continue' : 'Start'} <span className="opacity-70">({plural(undecided.length, 'rally', 'rallies')})</span>
+                {seenCount > 0 ? 'Fill in the rest' : decidedCount > 0 ? 'Continue' : 'Start'} <span className="opacity-70">({plural(undecided.length, 'rally', 'rallies')})</span>
               </Button>
             </div>
           ) : (
-            <p className="mb-4 flex items-center gap-2 text-[15px] font-semibold text-foreground">
-              <Check className="h-5 w-5 text-success" /> Every rally has a winner.
-            </p>
+            <div className="mb-4">
+              <p className="flex items-center gap-2 text-[15px] font-semibold text-foreground">
+                <Check className="h-5 w-5 text-success" /> Every rally has a winner.
+              </p>
+              {seenCount > 0 && <p className="mt-1 text-sm leading-6 text-muted-foreground">The winner serves next: that is how we know. If one is wrong, tap the other name.</p>}
+            </div>
           )}
 
           {filters.length > 1 && (

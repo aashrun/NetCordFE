@@ -48,6 +48,10 @@ export default function ReportHead({ match, report, names }) {
   };
   const play = f.playSec != null ? minutes(f.playSec) : null;
   const video = match.meta?.duration_sec;
+  const { serving, receiving } = report.score;
+  const onServe = serving?.of > 0 && receiving?.of > 0
+    ? `${serving.won} of ${serving.of} when ${names.you === 'You' ? 'you' : names.you} served, ${receiving.won} of ${receiving.of} when ${names.them === 'Opponent' ? 'the opponent' : names.them} did`
+    : null;
 
   return (
     <div className="grid gap-x-14 gap-y-10 lg:grid-cols-[minmax(0,1fr)_360px] print:grid-cols-[minmax(0,1fr)_250px] print:gap-x-8">
@@ -57,7 +61,7 @@ export default function ReportHead({ match, report, names }) {
         </p>
         <div className="mt-9 grid gap-x-10 gap-y-7 sm:grid-cols-2 print:mt-6 print:grid-cols-2 print:gap-y-5">
           {report.score.known && (
-            <Fact label="Rallies won" value={report.score.won} unit={`of ${report.score.won + report.score.lost}`}>
+            <Fact label="Rallies won" value={report.score.won} unit={`of ${report.score.won + report.score.lost}`} note={onServe}>
               <Versus you={report.score.won} them={report.score.lost} unit="" names={names} />
             </Fact>
           )}
