@@ -91,7 +91,7 @@ export default function HowSure({ match, report, names }) {
           )}
           {report.rallies.some((r) => r.winnerFrom === 'serve') && (
             <p className="mt-4 text-sm leading-6 text-muted-foreground">
-              Who won a rally: the one who serves next. In professional matches with a known score that was right for 26 of 27 rallies.
+              Who won a rally: the one who serves next. In three professional matches with a known score that was right for all 38 rallies.
             </p>
           )}
           {!report.strokes.trusted && report.facts.rallies > 0 && (
