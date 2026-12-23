@@ -12,7 +12,7 @@ function Versus({ you, them, unit, names }) {
           <div className="h-1.5 min-w-0 flex-1">
             <div className={cn('h-full rounded-r-full', who === 'you' ? 'bg-you' : 'bg-them')} style={{ width: `${Math.max(2, (v / max) * 100)}%` }} />
           </div>
-          <span className="flex w-[142px] shrink-0 items-baseline print:w-[118px] print:text-xs justify-between gap-2 text-[13px] text-muted-foreground">
+          <span className="flex w-[142px] shrink-0 items-baseline print:w-[138px] print:text-xs justify-between gap-2 print:gap-1.5 text-[13px] text-muted-foreground">
             <span className="truncate">{who === 'you' ? names.you : names.them}</span>
             <span className="whitespace-nowrap font-semibold text-foreground">{v} {unit}</span>
           </span>
