@@ -252,7 +252,7 @@ export default function NewMatch() {
         <div>
           <Button type="submit" size="xl" className="px-10">Start reading</Button>
           <p className="mt-3 text-[15px] leading-6 text-muted-foreground">
-            Reading takes two to four times as long as the video itself. You do not have to wait here.
+            A half-hour match takes one to three hours to read, depending on what else this computer is doing. You do not have to wait here.
           </p>
         </div>
         <label className="flex w-fit cursor-pointer items-center gap-2.5 text-[15px] text-muted-foreground">
