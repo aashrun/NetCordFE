@@ -39,28 +39,27 @@ export default function TrainingCard() {
       <CardHeader className="pb-2">
         <CardTitle className="flex items-center gap-2">
           <Brain className="h-4 w-4 text-brand" />
-          <span className="display-title text-2xl">Stroke model</span>
+          <span className="text-lg font-bold">Teach it the names of the shots</span>
           {status.modelTrained && <Badge variant="brand" className="mono-label">trained</Badge>}
         </CardTitle>
       </CardHeader>
       <CardContent>
         <p className="text-sm text-muted-foreground">
-          Relabel wrong strokes in any match's rally breakdown — those corrections train a model that
-          replaces the rule-based guesses. It needs {status.minLabels} labels to start learning.
+          Correct wrong names in a report (For coaches, Shot by shot). NetCord learns from every correction and needs {status.minLabels} to start.
         </p>
         <div className="mt-3 flex items-center justify-between">
           <span className="mono-label text-muted-foreground">
-            {status.labelCount} / {status.minLabels} labels
+            {status.labelCount} of {status.minLabels} corrections
           </span>
-          {!status.ready && <span className="mono-label text-muted-foreground">{status.remaining} more needed</span>}
+          {!status.ready && <span className="mono-label text-muted-foreground">{status.remaining} to go</span>}
         </div>
         <Progress value={pct} className="mt-2 h-1.5" />
         <div className="mt-4 flex items-center gap-3">
           <Button onClick={train} disabled={!status.ready || busy}>
-            {busy ? 'Training…' : status.modelTrained ? 'Retrain model' : 'Train model'}
+            {busy ? 'Learning …' : status.modelTrained ? 'Learn again' : 'Learn from the corrections'}
           </Button>
           {result?.accuracy && (
-            <span className="mono-label text-brand">cross-validated accuracy {result.accuracy}</span>
+            <span className="mono-label text-brand">right in tests: {result.accuracy}</span>
           )}
         </div>
         {error && <p className="mt-2 text-sm text-danger">{error}</p>}

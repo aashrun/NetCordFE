@@ -1,468 +1,83 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { AlertTriangle, ArrowLeft, Brain, Crosshair, Gauge, RotateCcw, Target } from 'lucide-react';
+import { ArrowLeft, Download, MoreHorizontal, RefreshCw, Trash2, Grid2x2 } from 'lucide-react';
 import { Button } from '../components/ui/button.jsx';
-import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card.jsx';
-import { Progress } from '../components/ui/progress.jsx';
-import { Tabs, TabsList, TabsTrigger, TabsContent } from '../components/ui/tabs.jsx';
-import { Badge } from '../components/ui/badge.jsx';
-import { StatusBadge, MonoStat, ZoneGrid } from '../components/shared.jsx';
+import { Loading } from '../components/shared.jsx';
 import CalibrationCanvas from '../components/CalibrationCanvas.jsx';
-import BrainPanel from '../components/BrainPanel.jsx';
-import { getMatch, deleteMatch, correctRallyWinner, correctShotStroke, reprocessMatch } from '../lib/api.js';
+import Logo from '../components/Logo.jsx';
+import Reading from '../components/report/Reading.jsx';
+import ReportHead from '../components/report/ReportHead.jsx';
+import CoachNote from '../components/report/CoachNote.jsx';
+import Notes from '../components/report/Notes.jsx';
+import MatchVideo from '../components/report/MatchVideo.jsx';
+import FavouriteShots from '../components/report/FavouriteShots.jsx';
+import HowSure from '../components/report/HowSure.jsx';
+import CoachDetails from '../components/report/CoachDetails.jsx';
+import RallyTable from '../components/report/RallyTable.jsx';
+import Section from '../components/report/Section.jsx';
+import { getMatch, deleteMatch, reprocessMatch } from '../lib/api.js';
+import { friendlyError, fullDate, howLong, isBusy, matchPeople, whoIsWho } from '../lib/words.js';
 
-function MetaChips({ match }) {
-  const m = match.meta;
-  const q = match.court?.quality;
-  const isScouting = match.analysisSubject === 'other';
-  return (
-    <div className="mt-3 flex flex-wrap items-center gap-2">
-      <StatusBadge status={match.status} pct={match.progressPct} />
-      <Badge variant={isScouting ? 'muted' : 'brand'} className="mono-label">
-        {isScouting ? 'Scouting' : 'Self'}
-      </Badge>
-      {match.player && <Badge variant="outline" className="mono-label">{match.player.name}</Badge>}
-      <Badge variant="muted" className="mono-label">focus {match.playerSide || 'near'}</Badge>
-      {m && (
-        <>
-          <Badge variant="muted" className="mono-label">{m.width}×{m.height}</Badge>
-          <Badge variant="muted" className="mono-label">{m.fps} fps</Badge>
-          <Badge variant="muted" className="mono-label">{Math.round(m.duration_sec)}s</Badge>
-        </>
-      )}
-      {q?.residual_cm != null && (
-        <Badge variant={q.one_sided_fit ? 'danger' : q.residual_cm <= 5 ? 'brand' : 'warning'} className="mono-label">
-          calibration ±{q.residual_cm}cm
-        </Badge>
-      )}
-      {match.court?.corners_source === 'auto' && (
-        <Badge variant="brand" className="mono-label">auto-calibrated</Badge>
-      )}
-      {match.court?.camera?.reliable && (
-        <Badge
-          variant="muted"
-          className="mono-label"
-          title="Camera position recovered from the court lines (metres from the near baseline)"
-        >
-          camera {match.court.camera.height_m}m high · {match.court.camera.behind_baseline_m}m behind · tilt{' '}
-          {match.court.camera.tilt_deg}°
-        </Badge>
-      )}
-      {q?.one_sided_fit && (
-        <Badge variant="danger" className="mono-label">check corner placement — recalibrate</Badge>
-      )}
-      {match.court?.view?.off_view_fraction > 0.05 && (
-        <Badge variant="muted" className="mono-label">
-          {Math.round(match.court.view.off_view_fraction * 100)}% off-court frames ignored
-        </Badge>
-      )}
-      {match.court?.drift?.camera_moved && (
-        <Badge variant="warning" className="mono-label">camera may have moved</Badge>
-      )}
-      {match.court?.camera_motion?.tracking && (
-        <Badge variant="muted" className="mono-label" title="The camera pans or zooms; the court was tracked frame by frame and every detection mapped back to one view">
-          moving camera · court tracked {Math.round((match.court.camera_motion.tracking.tracked_fraction || 0) * 100)}%
-        </Badge>
-      )}
-      {(match.court?.camera?.warnings || []).map((w) => (
-        <Badge key={w} variant="warning" className="mono-label" title="Recording protocol: tripod 2.5–4 m high, centred behind one baseline, whole court in frame">
-          {w}
-        </Badge>
-      ))}
-    </div>
-  );
-}
-
-function ProcessingCard({ match, label }) {
-  return (
-    <Card>
-      <CardContent className="pt-6">
-        <div className="mb-2 flex items-baseline justify-between">
-          <span className="mono-label text-muted-foreground">{label}</span>
-          <span className="display-title text-5xl text-brand">{match.progressPct}%</span>
-        </div>
-        <Progress value={match.progressPct} className="h-1.5" />
-        <p className="mono-label mt-3 text-muted-foreground">
-          {match.progressStage}{match.progressDetail ? ` — ${match.progressDetail}` : ''}
-        </p>
-      </CardContent>
-    </Card>
-  );
-}
-
-function coverageTone(value) {
-  if (value == null) return 'muted';
-  if (value < 10) return 'danger';
-  if (value < 16) return 'warning';
-  return 'brand';
-}
-
-function InsightReport({ match }) {
-  const report = match.aiInsights;
-  if (!report) return null;
-
-  const coachSummary = report.coach?.coachSummary || report.summary;
-  const priorities = Array.isArray(report.coach?.priorities) ? report.coach.priorities : [];
-  const weaknesses = report.weaknesses || [];
-  const players = report.players || [];
-  const isSelf = report.analysisSubject !== 'other';
-
-  return (
-    <div className="mb-4 grid gap-4 lg:grid-cols-[1fr_340px]">
-      <Card className="border-brand/30">
-        <CardHeader className="pb-2">
-          <CardTitle className="flex items-center gap-2">
-            <Brain className="h-4 w-4 text-brand" />
-            <span className="display-title text-2xl">
-              {isSelf ? 'Your weakness readout' : 'Scouting readout'}
-            </span>
-            <Badge variant="outline" className="mono-label">{report.scope || 'singles'}</Badge>
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          {coachSummary && <p className="text-sm leading-6 text-foreground">{coachSummary}</p>}
-
-          {priorities.length > 0 && (
-            <div className="mt-4">
-              <span className="mono-label text-muted-foreground">Coach priorities</span>
-              <div className="mt-2 flex flex-col gap-2">
-                {priorities.slice(0, 3).map((item, index) => (
-                  <div key={index} className="flex items-start gap-2 text-sm text-foreground">
-                    <Target className="mt-0.5 h-4 w-4 shrink-0 text-brand" />
-                    <span>{item}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {weaknesses.length > 0 && (
-            <div className="mt-4">
-              <span className="mono-label text-muted-foreground">Movement signals</span>
-              <div className="mt-2 grid gap-2">
-                {weaknesses.slice(0, 4).map((weakness) => (
-                  <div key={weakness.metric} className="rounded-md border border-border bg-background/70 p-3">
-                    <div className="flex items-center gap-2">
-                      <AlertTriangle className="h-4 w-4 text-warning" />
-                      <Badge
-                        variant={weakness.severity === 'high' ? 'danger' : weakness.severity === 'medium' ? 'warning' : 'muted'}
-                        className="mono-label"
-                      >
-                        {weakness.severity}
-                      </Badge>
-                    </div>
-                    <p className="mt-2 text-sm text-foreground">{weakness.text}</p>
-                    {weakness.evidence && <p className="mt-1 text-xs text-muted-foreground">{weakness.evidence}</p>}
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {report.coach?.caveat && (
-            <p className="mt-4 text-xs text-muted-foreground">{report.coach.caveat}</p>
-          )}
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader className="pb-2">
-          <CardTitle className="flex items-center gap-2">
-            <Gauge className="h-4 w-4 text-brand" />
-            <span className="display-title text-2xl">Coverage</span>
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-4">
-          {players.map((player) => (
-            <div key={player.id}>
-              <div className="mb-1 flex items-center justify-between gap-2">
-                <span className="text-sm font-semibold text-foreground">{player.label}</span>
-                <Badge variant={coverageTone(player.coveragePercent)} className="mono-label">
-                  {player.coveragePercent ?? '—'}%
-                </Badge>
-              </div>
-              <div className="h-2 overflow-hidden rounded-full bg-muted">
-                <div
-                  className="h-full rounded-full bg-brand"
-                  style={{ width: `${Math.min(player.coveragePercent || 0, 100)}%` }}
-                />
-              </div>
-              <div className="mt-2 grid grid-cols-3 gap-2 text-center">
-                {[
-                  ['front', player.zones?.front],
-                  ['mid', player.zones?.mid],
-                  ['rear', player.zones?.rear],
-                ].map(([label, value]) => (
-                  <div key={label} className="rounded-md bg-muted px-2 py-1">
-                    <span className="mono-label block text-muted-foreground">{label}</span>
-                    <span className="display-title text-lg text-foreground">{value ?? '—'}%</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          ))}
-        </CardContent>
-      </Card>
-    </div>
-  );
-}
-
-const PLAYER_DOT = { near: '#c6f432', far: '#ff6a48' };
-
-const STROKE_OPTIONS = [
-  'short serve', 'long serve',
-  'smash', 'half smash', 'drop', 'clear',
-  'net shot', 'cross net', 'block', 'lift', 'push', 'tap', 'drive', 'unclear',
-];
-
-function RallyBreakdown({ match }) {
-  const [shots, setShots] = useState(null);
-  const [points, setPoints] = useState(null);
-  const [corrections, setCorrections] = useState(match.pointCorrections || {});
-  const [strokeFixes, setStrokeFixes] = useState(match.strokeCorrections || {});
-  const [saving, setSaving] = useState(null);
-  const focusName = match.analysisSubject === 'other'
-    ? match.focusLabel || 'Focus player'
-    : match.player?.name || 'You';
-
-  const setStroke = async (rallyId, shotIdx, stroke) => {
-    try {
-      const res = await correctShotStroke(match.id, rallyId, shotIdx, stroke);
-      setStrokeFixes(res.strokeCorrections || {});
-    } catch {
-      // keep prior state on failure
-    }
-  };
-  const url = match.artifacts?.shots;
-  const pointsUrl = match.artifacts?.points;
-
+function Menu({ items }) {
+  const [open, setOpen] = useState(false);
+  const box = useRef(null);
   useEffect(() => {
-    if (url) fetch(url).then((r) => r.json()).then(setShots).catch(() => {});
-    if (pointsUrl) fetch(pointsUrl).then((r) => r.json()).then(setPoints).catch(() => {});
-  }, [url, pointsUrl]);
-
-  useEffect(() => {
-    setCorrections(match.pointCorrections || {});
-  }, [match.pointCorrections]);
-
-  if (!url || !shots?.rallies?.length) return null;
-
-  const seek = (sec) => {
-    const video = document.querySelector('video');
-    if (video) {
-      video.currentTime = sec;
-      video.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    }
-  };
-
-  const autoPoint = (rallyId) => points?.points?.find((p) => p.rallyId === rallyId);
-  const effectiveWinner = (rallyId) => corrections[String(rallyId)] ?? autoPoint(rallyId)?.winner ?? null;
-
-  const tally = { near: 0, far: 0, unknown: 0 };
-  for (const rally of shots.rallies) tally[effectiveWinner(rally.id) || 'unknown'] += 1;
-
-  const setWinner = async (rallyId, winner) => {
-    const current = corrections[String(rallyId)];
-    const auto = autoPoint(rallyId)?.winner ?? null;
-    // Tapping the already-effective winner clears back to auto attribution.
-    const next = winner === effectiveWinner(rallyId) && current !== undefined ? null : winner;
-    if (next === auto && current === undefined) return;
-    setSaving(rallyId);
-    try {
-      const res = await correctRallyWinner(match.id, rallyId, next === auto ? null : next);
-      setCorrections(res.pointCorrections || {});
-    } catch {
-      // leave prior state on failure
-    } finally {
-      setSaving(null);
-    }
-  };
-
-  const strokeMixRow = (side, label) => {
-    const entries = Object.entries(shots.strokeSummary?.[side] || {}).sort((a, b) => b[1] - a[1]);
-    const total = entries.reduce((sum, [, n]) => sum + n, 0);
-    const top = entries.slice(0, 3).map(([s]) => s);
-    return (
-      <div className="flex items-center gap-2.5">
-        <span className="h-2.5 w-2.5 shrink-0 rounded-sm" style={{ background: PLAYER_DOT[side] }} />
-        <span className="text-sm font-medium text-foreground">{label}</span>
-        <span className="mono-label text-muted-foreground">{total} shots</span>
-        {top.length > 0 && (
-          <span className="truncate text-sm text-muted-foreground">· mostly {top.join(', ')}</span>
-        )}
-      </div>
-    );
-  };
-
+    if (!open) return undefined;
+    const close = (e) => { if (e.key === 'Escape' || (e.type === 'pointerdown' && !box.current?.contains(e.target))) setOpen(false); };
+    window.addEventListener('pointerdown', close);
+    window.addEventListener('keydown', close);
+    return () => { window.removeEventListener('pointerdown', close); window.removeEventListener('keydown', close); };
+  }, [open]);
   return (
-    <Card className="mt-4">
-      <CardHeader className="pb-2">
-        <CardTitle className="flex flex-wrap items-center gap-2">
-          <span className="display-title text-2xl">Rally breakdown</span>
-          <Badge variant="outline" className="mono-label">{shots.rallies.length} rallies</Badge>
-          <Badge variant="outline" className="mono-label">
-            shuttle tracked {Math.round((shots.shuttleCoverage || 0) * 100)}%
-          </Badge>
-          <Badge variant="muted" className="mono-label">{shots.method}</Badge>
-          {points && (
-            <Badge variant="brand" className="mono-label ml-auto">
-              points near {tally.near} — {tally.far} far{tally.unknown ? ` · ${tally.unknown} unresolved` : ''}
-            </Badge>
-          )}
-        </CardTitle>
-      </CardHeader>
-      <CardContent>
-        <div className="mb-5 flex flex-col gap-1.5 rounded-md border border-border bg-background/40 p-3">
-          {strokeMixRow('near', match.playerSide === 'near' ? focusName : 'Near player')}
-          {strokeMixRow('far', match.playerSide === 'far' ? focusName : 'Far player')}
-        </div>
-
-        {shots.rallies.map((rally) => {
-          const auto = autoPoint(rally.id);
-          const winner = effectiveWinner(rally.id);
-          const corrected = corrections[String(rally.id)] !== undefined;
-          return (
-          <div key={rally.id} className="mb-4 last:mb-0">
-            <div className="mb-2 flex flex-wrap items-center gap-2">
-              <span className="mono-label text-muted-foreground">
-                Rally {rally.id + 1} · {rally.startSec}s–{rally.endSec}s · {rally.shots.length} shots
+    <div ref={box} className="relative">
+      <Button variant="outline" size="icon" className="h-10 w-10 rounded-full" aria-label="More" aria-expanded={open} onClick={() => setOpen(!open)}>
+        <MoreHorizontal />
+      </Button>
+      {open && (
+        <div role="menu" className="absolute right-0 top-12 z-20 w-[290px] overflow-hidden rounded-xl border border-border bg-background p-1.5 shadow-2xl">
+          {items.map(({ label, text, icon: Icon, danger, onClick }) => (
+            <button
+              key={label} type="button" role="menuitem"
+              onClick={() => { setOpen(false); onClick(); }}
+              className="flex w-full items-start gap-3 rounded-lg px-3 py-2.5 text-left hover:bg-muted"
+            >
+              <Icon className={`mt-0.5 h-[18px] w-[18px] shrink-0 ${danger ? 'text-danger' : 'text-muted-foreground'}`} />
+              <span>
+                <span className={`block text-[15px] font-semibold ${danger ? 'text-danger' : 'text-foreground'}`}>{label}</span>
+                {text && <span className="block text-[13px] leading-5 text-muted-foreground">{text}</span>}
               </span>
-              {points && (
-                <>
-                  <Badge
-                    variant={winner === 'near' ? 'brand' : winner === 'far' ? 'danger' : 'muted'}
-                    className="mono-label"
-                  >
-                    {winner ? `${winner} wins` : 'winner unresolved'}
-                    {auto?.reason && !corrected ? ` · ${auto.reason} · ${auto.confidence}` : ''}
-                    {corrected ? ' · corrected' : ''}
-                  </Badge>
-                  {auto?.errorType && !corrected && (
-                    <Badge variant={auto.errorType === 'unforced' ? 'danger' : 'warning'} className="mono-label">
-                      {auto.errorType} error
-                      {auto.inducingStroke ? ` · after ${auto.inducingStroke}` : ''}
-                    </Badge>
-                  )}
-                  <span className="mono-label text-muted-foreground">fix:</span>
-                  {['near', 'far'].map((side) => (
-                    <button
-                      key={side}
-                      type="button"
-                      disabled={saving === rally.id}
-                      onClick={() => setWinner(rally.id, side)}
-                      className={`mono-label rounded border px-1.5 py-0.5 transition-colors ${
-                        winner === side
-                          ? 'border-brand text-brand'
-                          : 'border-border text-muted-foreground hover:border-brand hover:text-brand'
-                      }`}
-                    >
-                      {side}
-                    </button>
-                  ))}
-                </>
-              )}
-            </div>
-            <div className="flex flex-col gap-1">
-              {rally.shots.map((s) => {
-                const strokeKey = `${rally.id}:${s.idx}`;
-                const correctedStroke = strokeFixes[strokeKey];
-                return (
-                <div
-                  key={s.idx}
-                  role="button"
-                  tabIndex={0}
-                  onClick={() => seek(s.timeSec)}
-                  onKeyDown={(e) => e.key === 'Enter' && seek(s.timeSec)}
-                  className="flex cursor-pointer flex-wrap items-center gap-2 rounded-md border border-border bg-background/60 px-3 py-2 text-left transition-colors hover:border-brand"
-                >
-                  <span className="mono-label w-14 text-muted-foreground">{s.timeSec.toFixed(1)}s</span>
-                  <span className="h-2 w-2 shrink-0 rounded-sm" style={{ background: PLAYER_DOT[s.player] }} />
-                  <select
-                    value={correctedStroke ?? s.stroke}
-                    onClick={(e) => e.stopPropagation()}
-                    onChange={(e) => setStroke(rally.id, s.idx, e.target.value === s.stroke ? null : e.target.value)}
-                    className={`display-title rounded border bg-transparent px-1 text-lg text-foreground ${
-                      correctedStroke ? 'border-brand' : 'border-transparent hover:border-border'
-                    }`}
-                    title="Relabel this stroke — corrections train the classifier"
-                  >
-                    {[...new Set([s.stroke, ...STROKE_OPTIONS])].map((opt) => (
-                      <option key={opt} value={opt}>{opt}</option>
-                    ))}
-                  </select>
-                  {correctedStroke && <Badge variant="brand" className="mono-label">relabeled</Badge>}
-                  {s.direction && <Badge variant="outline" className="mono-label">{s.direction}</Badge>}
-                  {s.hitSource === 'swing' && (
-                    <Badge
-                      variant="outline"
-                      className="mono-label"
-                      title="The shuttle was out of view: this contact was detected from the player's swing"
-                    >
-                      from swing
-                    </Badge>
-                  )}
-                  {s.aboveNet != null && (
-                    <Badge variant="muted" className="mono-label">{s.aboveNet ? 'above net' : 'below net'}</Badge>
-                  )}
-                  <span className="mono-label text-muted-foreground">
-                    {s.zone}{s.destZone ? ` → ${s.destZone}` : ''}{s.speedProxy != null ? ` · ${s.speedProxy} m/s` : ''}
-                    {s.strokeProb != null ? ` · ${Math.round(s.strokeProb * 100)}% sure` : ''}
-                  </span>
-                  <Badge
-                    variant={s.confidence === 'high' ? 'brand' : s.confidence === 'medium' ? 'muted' : 'danger'}
-                    className="mono-label ml-auto"
-                  >
-                    {s.confidence}
-                  </Badge>
-                </div>
-                );
-              })}
-              {rally.shots.length === 0 && (
-                <span className="text-sm text-muted-foreground">No confident hits detected in this rally.</span>
-              )}
-            </div>
-          </div>
-          );
-        })}
-        <p className="mt-3 text-xs text-muted-foreground">
-          {shots.method?.includes('strokes_v2')
-            ? 'Contacts come from a learned hit detector and strokes from a classifier trained on 33k labelled pro strokes; on held-out pro footage they score ~83% (contacts) and ~71% (stroke type). '
-            : 'Stroke labels are rule-based from shuttle flight + player pose. '}
-          Low-confidence rows usually mean the shuttle was lost mid-exchange. Relabels here become training data.
-        </p>
-      </CardContent>
-    </Card>
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
   );
 }
 
-function PlayerStatsCard({ p, isFocus, match }) {
-  const color = p.side === 'near' ? '#c6f432' : '#ff6a48';
-  const focusName = match.analysisSubject === 'other'
-    ? match.focusLabel || 'focus'
-    : match.player?.name || 'you';
+function Notice({ title, text, children }) {
   return (
-    <Card>
-      <CardHeader className="pb-2">
-        <CardTitle className="flex items-center gap-2">
-          <span className="h-2.5 w-2.5 rounded-sm" style={{ background: color }} />
-          <span className="display-title text-xl">
-            {p.side === 'near' ? 'Near player' : 'Far player'}
-          </span>
-          {isFocus && <Badge variant="brand" className="mono-label">{focusName}</Badge>}
-        </CardTitle>
-      </CardHeader>
-      <CardContent>
-        <MonoStat label="Distance" value={p.distance_m} unit="m" />
-        <MonoStat label="Work rate" value={p.distance_m_per_min} unit="m/min" />
-        <MonoStat label="Avg speed (moving)" value={p.avg_speed_mps} unit="m/s" />
-        <MonoStat label="Top speed" value={p.top_speed_mps} unit="m/s" />
-        <MonoStat label="Court coverage" value={p.coverage_percent} unit="%" />
-        <div className="mt-4">
-          <span className="mono-label mb-2 block text-muted-foreground">Time in zone (own half)</span>
-          <ZoneGrid zones={p.zones} side={p.side} />
-        </div>
-      </CardContent>
-    </Card>
+    <div className="mb-10 flex flex-wrap items-center justify-between gap-x-8 gap-y-4 rounded-xl border border-warning/60 bg-warning-subtle/50 px-6 py-5 print:hidden">
+      <div className="max-w-2xl">
+        <p className="text-lg font-bold text-foreground">{title}</p>
+        <p className="mt-1 text-[15px] leading-6 text-foreground/80">{text}</p>
+      </div>
+      <div className="flex flex-wrap gap-2">{children}</div>
+    </div>
+  );
+}
+
+function CourtHelp({ match, auto, onSaved, onCancel }) {
+  const asked = match.status === 'awaiting_calibration';
+  let why = 'If the blue lines do not lie on the painted ones, move the four corners. The numbers are worked out again afterwards.';
+  if (asked && match.error) why = friendlyError(match.error);
+  else if (asked && auto) why = 'We are not sure about the court lines in this video. Check the four outside corners, and we do the rest.';
+  else if (asked) why = 'We could not find the court lines in this video by ourselves. Put a point on each of the four outside corners, and we do the rest.';
+  return (
+    <div>
+      <h2 className="display-title text-[28px] text-foreground sm:text-[34px]">{asked ? 'Show us the court' : 'Fix the court'}</h2>
+      <p className="mb-6 mt-3 max-w-2xl text-[17px] leading-7 text-muted-foreground">{why}</p>
+      <CalibrationCanvas matchId={match.id} imageSrc={match.artifacts?.frame || undefined} initialPoints={auto} onSaved={onSaved} onCancel={onCancel} />
+    </div>
   );
 }
 
@@ -471,197 +86,158 @@ export default function MatchDetail() {
   const navigate = useNavigate();
   const [match, setMatch] = useState(null);
   const [error, setError] = useState(null);
-  const [recalibrating, setRecalibrating] = useState(false);
-  const [autoCorners, setAutoCorners] = useState(null);
-
-  const cornersAutoUrl = match?.artifacts?.cornersAuto;
-  useEffect(() => {
-    if (cornersAutoUrl) {
-      fetch(cornersAutoUrl)
-        .then((r) => r.json())
-        // Don't pre-fill a suggestion that failed the players-on-court check.
-        .then((d) => setAutoCorners(d?.plausible === false ? null : d?.corners || null))
-        .catch(() => {});
-    }
-  }, [cornersAutoUrl]);
-
-  // Bumped whenever an action restarts the pipeline, so progress polling resumes.
-  const [pollKey, setPollKey] = useState(0);
+  const [fixing, setFixing] = useState(false);
+  const [auto, setAuto] = useState(null);
+  const [round, setRound] = useState(0);       // goes up when something starts the reading again
 
   useEffect(() => {
     let timer;
+    let gone = false;
     const poll = () =>
       getMatch(id)
         .then((m) => {
+          if (gone) return;
           setMatch(m);
-          if (['queued', 'processing', 'analyzing'].includes(m.status)) {
-            timer = setTimeout(poll, 2000);
-          }
+          setError(null);
+          if (isBusy(m)) timer = setTimeout(poll, 2000);
         })
-        .catch((e) => setError(e.message));
+        .catch((e) => {
+          if (gone) return;
+          setError(e.message);
+          timer = setTimeout(poll, 5000);      // the server may just be restarting
+        });
     poll();
-    return () => clearTimeout(timer);
-  }, [id, pollKey]);
+    return () => { gone = true; clearTimeout(timer); };
+  }, [id, round]);
 
-  if (error) return <p className="text-danger">{error}</p>;
-  if (!match) return null;
+  const cornersUrl = match?.artifacts?.cornersAuto;
+  const saved = match?.court?.corners_refined || match?.court?.corners_raw;
+  useEffect(() => {
+    if (saved) { setAuto(saved); return; }
+    if (!cornersUrl) return;
+    fetch(cornersUrl).then((r) => r.json())
+      .then((d) => setAuto(d?.plausible === false ? null : d?.corners || null))   // never offer corners we do not believe ourselves
+      .catch(() => {});
+  }, [cornersUrl, saved]);
 
-  const a = match.artifacts || {};
-  const showCalibration =
-    match.status === 'awaiting_calibration' ||
-    recalibrating ||
-    (['queued', 'processing'].includes(match.status) && !match.court);
+  // The name of the file when the report is saved as a PDF.
+  useEffect(() => {
+    if (!match) return undefined;
+    const before = document.title;
+    document.title = `${match.title} - NetCord report`;
+    return () => { document.title = before; };
+  }, [match?.title]);
+
+  if (!match) return error ? <Notice title="This match could not be opened" text={error} /> : <Loading />;
+
+  const { status } = match;
+  const busy = isBusy(match);
+  const done = status === 'done';
+  const report = match.report;
+  const who = whoIsWho(match);
+  const names = { you: who.you, them: who.them, youShort: who.short, themShort: who.them === 'Opponent' ? 'Opp.' : who.them, short: who.short };
+
+  const again = async (question) => {
+    if (question && !window.confirm(question)) return;
+    try {
+      await reprocessMatch(id, true);
+      setFixing(false);
+      setRound((k) => k + 1);
+    } catch (e) {
+      setError(e.message);
+    }
+  };
+  const remove = async () => {
+    if (!window.confirm(`Delete "${match.title}" with its video and its report? This cannot be undone.`)) return;
+    try {
+      await deleteMatch(id);
+      navigate('/matches');
+    } catch (e) {
+      setError(e.message);
+    }
+  };
+
+  const menu = [
+    done && { label: 'Fix the court', text: 'If the lines do not fit the picture', icon: Grid2x2, onClick: () => setFixing(true) },
+    !busy && { label: 'Read the video again', text: 'From the start, with the newest version', icon: RefreshCw, onClick: () => again(done ? 'Read this video again from the start? The new report replaces this one.' : null) },
+    { label: 'Delete this match', icon: Trash2, danger: true, onClick: remove },
+  ].filter(Boolean);
 
   return (
-    <>
-      <Link to="/matches" className="mono-label mb-4 inline-flex items-center gap-1.5 text-muted-foreground hover:text-brand">
-        <ArrowLeft className="h-3.5 w-3.5" /> Matches
+    <article>
+      <Link to="/matches" className="mb-5 inline-flex items-center gap-1.5 text-[15px] font-medium text-muted-foreground hover:text-foreground print:hidden">
+        <ArrowLeft className="h-4 w-4" /> All matches
       </Link>
-
-      <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="display-title text-4xl text-foreground">{match.title}</h1>
-          <MetaChips match={match} />
+      <header className="mb-10 flex items-start justify-between gap-4 print:mb-6">
+        <div className="min-w-0">
+          <Logo className="mb-4 hidden h-14 w-auto print:block" />
+          <h1 className="line-clamp-2 text-xl font-bold leading-7 text-foreground sm:text-2xl sm:leading-8">{match.title}</h1>
+          <p className="mt-1 text-[15px] text-muted-foreground">
+            {[matchPeople(match), fullDate(match.createdAt), match.meta?.duration_sec && `${howLong(match.meta.duration_sec)} of video`].filter(Boolean).join(' · ')}
+          </p>
         </div>
-        <div className="flex gap-2">
-          {['awaiting_calibration', 'failed', 'done'].includes(match.status) && (
-            <Button
-              variant="outline"
-              title="Run the full pipeline again with automatic court detection"
-              onClick={async () => {
-                if (match.status === 'done' && !window.confirm('Re-run the whole analysis with automatic court detection? Current results will be replaced.')) return;
-                try {
-                  await reprocessMatch(id, true);
-                  setRecalibrating(false);
-                  setPollKey((k) => k + 1);
-                } catch (e) {
-                  setError(e.message);
-                }
-              }}
-            >
-              <RotateCcw /> {match.status === 'done' ? 'Re-run analysis' : 'Retry automatic detection'}
+        <div className="flex shrink-0 items-center gap-2 print:hidden">
+          {done && !fixing && report && !report.outdated && (
+            <Button variant="outline" className="h-10 rounded-full px-5" onClick={() => window.print()}>
+              <Download /> <span className="hidden sm:inline">Save as PDF</span><span className="sm:hidden">PDF</span>
             </Button>
           )}
-          {match.status === 'done' && (
-            <Button variant="outline" onClick={() => setRecalibrating(!recalibrating)}>
-              <Crosshair /> {recalibrating ? 'Hide calibration' : 'Recalibrate'}
-            </Button>
-          )}
-          <Button
-            variant="outline"
-            onClick={async () => {
-              if (!window.confirm('Delete this match and all its analysis?')) return;
-              await deleteMatch(id);
-              navigate('/matches');
-            }}
-          >
-            Delete
-          </Button>
+          <Menu items={menu} />
         </div>
-      </div>
+      </header>
 
-      {['queued', 'processing'].includes(match.status) && (
-        <div className="mb-6">
-          <ProcessingCard match={match} label="Stage 1 · tracking players and pose" />
-        </div>
-      )}
-      {match.status === 'analyzing' && (
-        <div className="mb-6">
-          <ProcessingCard match={match} label="Stage 2 · court analytics" />
-        </div>
-      )}
+      {error && <p className="mb-6 rounded-lg bg-danger-subtle px-4 py-3 text-[15px] text-danger" role="alert">{error}</p>}
 
-      {match.status === 'failed' && (
-        <Card className="mb-6 border-danger/50">
-          <CardContent className="pt-6">
-            <span className="mono-label text-danger">Analysis failed</span>
-            <pre className="mt-2 whitespace-pre-wrap break-words font-mono text-xs text-danger">
-              {match.error}
-            </pre>
-          </CardContent>
-        </Card>
+      {(status === 'awaiting_calibration' || fixing) && (
+        <CourtHelp
+          match={match} auto={auto}
+          onSaved={() => { setFixing(false); setRound((k) => k + 1); }}
+          onCancel={fixing ? () => setFixing(false) : null}
+        />
       )}
 
-      {showCalibration && (
-        <Card className="mb-6 border-warning/50">
-          <CardHeader>
-            <CardTitle className="display-title text-2xl">
-              Court calibration {['queued', 'processing'].includes(match.status) && '— while the video processes'}
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <CalibrationCanvas
-              matchId={id}
-              initialPoints={autoCorners}
-              onSaved={() => {
-                setRecalibrating(false);
-                setPollKey((k) => k + 1);
-              }}
-            />
-          </CardContent>
-        </Card>
+      {busy && <Reading match={match} />}
+
+      {status === 'failed' && (
+        <Notice title="This video did not work" text={friendlyError(match.error)}>
+          <Button onClick={() => again()}><RefreshCw /> Try again</Button>
+        </Notice>
       )}
 
-      {match.status === 'done' && (
+      {done && !fixing && report && (
         <>
-          <InsightReport match={match} />
-
-          <div className="grid gap-4 lg:grid-cols-[1fr_340px]">
-            <Card className="overflow-hidden">
-              <Tabs defaultValue="overlay">
-                <TabsList className="w-full justify-start rounded-none border-b border-border bg-transparent px-3">
-                  <TabsTrigger value="overlay" className="mono-label">Skeleton overlay</TabsTrigger>
-                  <TabsTrigger value="source" className="mono-label">Original</TabsTrigger>
-                </TabsList>
-                <TabsContent value="overlay" className="m-0">
-                  {a.overlayVideo && <video key="o" src={a.overlayVideo} controls playsInline className="block w-full" />}
-                </TabsContent>
-                <TabsContent value="source" className="m-0">
-                  {a.sourceVideo && <video key="s" src={a.sourceVideo} controls playsInline className="block w-full" />}
-                </TabsContent>
-              </Tabs>
-            </Card>
-
-            <div className="flex flex-col gap-4">
-              {(match.stats?.players || []).map((p) => (
-                <PlayerStatsCard
-                  key={p.id}
-                  p={p}
-                  isFocus={p.side === match.playerSide}
-                  match={match}
-                />
-              ))}
-            </div>
-          </div>
-
-          <BrainPanel match={match} />
-
-          <RallyBreakdown match={match} />
-
-          <div className="mt-4 grid gap-4 sm:grid-cols-2">
-            {a.heatmap && (
-              <Card>
-                <CardHeader className="pb-2">
-                  <CardTitle className="mono-label text-muted-foreground">Movement density</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <img src={a.heatmap} alt="Movement density heatmap on court" className="mx-auto max-h-[520px]" />
-                </CardContent>
-              </Card>
-            )}
-            {a.movementTrail && (
-              <Card>
-                <CardHeader className="pb-2">
-                  <CardTitle className="mono-label text-muted-foreground">Movement trails</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <img src={a.movementTrail} alt="Movement trails on court" className="mx-auto max-h-[520px]" />
-                </CardContent>
-              </Card>
-            )}
-          </div>
+          {report.outdated ? (
+            <Notice
+              title="This report is from an older version"
+              text="The old version measured distances too long and missed rallies. Read the video again to get the new report."
+            >
+              <Button onClick={() => again()}><RefreshCw /> Read it again</Button>
+            </Notice>
+          ) : (
+            <>
+              <ReportHead match={match} report={report} names={names} />
+              <CoachNote match={match} />
+              <Notes report={report} names={names} />
+            </>
+          )}
+          <Section
+            title={report.rallies.length ? 'Watch the rallies' : 'The video'} className="print:hidden"
+            sub={report.rallies.length
+              ? 'Every bar is one rally: the wider the longer, the taller the more shots. Tap one to watch it.'
+              : !report.outdated && 'We found no rallies in this video.'}
+          >
+            <MatchVideo match={match} report={report} names={names} onReport={(r) => setMatch((m) => ({ ...m, report: r }))} />
+          </Section>
+          {!report.outdated && (
+            <>
+              <FavouriteShots report={report} names={names} />
+              <HowSure match={match} report={report} names={names} />
+              <RallyTable report={report} names={names} />
+              <CoachDetails match={match} report={report} names={names} />
+            </>
+          )}
         </>
       )}
-    </>
+    </article>
   );
 }

@@ -1,30 +1,39 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Undo2 } from 'lucide-react';
 import { Button } from './ui/button.jsx';
-import { saveCalibration } from '../lib/api.js';
+import { COURT_L as CL, COURT_W as CW, CourtLines, LINES, NET_Y as NET, NetLine } from './court/CourtLines.jsx';
+import { getFrame, saveCalibration } from '../lib/api.js';
 
+// The four outside corners, in the order the pipeline expects them.
 const STEPS = [
-  { key: 'FL', label: 'Far-left corner', color: '#c6f432' },
-  { key: 'FR', label: 'Far-right corner', color: '#c6f432' },
-  { key: 'NR', label: 'Near-right corner', color: '#ff6a48' },
-  { key: 'NL', label: 'Near-left corner', color: '#ff6a48' },
+  { key: 'FL', label: 'far left' },
+  { key: 'FR', label: 'far right' },
+  { key: 'NR', label: 'near right' },
+  { key: 'NL', label: 'near left' },
 ];
+const MODEL_CORNERS = [[0, 0], [CW, 0], [CW, CL], [0, CL]];
+const LIME = '#c6f432';
+const SKY = '#7fd4ff';
+const LENS = 156;     // px, the magnifier
+const ZOOM = 3.5;
+const EDGE = 0.08;    // the grey border around the picture, as a share of its width
+const EDGE_MAX = 0.45;
 
-// Badminton court model in meters. y=0 far baseline, y=13.4 near baseline,
-// net at 6.7. Matches the pipeline's court_geometry model.
-const CW = 6.1;
-const CL = 13.4;
-const NET = 6.7;
-const MODEL_CORNERS = [[0, 0], [CW, 0], [CW, CL], [0, CL]]; // FL, FR, NR, NL
-const MODEL_LINES = [
-  [[0.46, 0], [0.46, CL]],
-  [[CW - 0.46, 0], [CW - 0.46, CL]],
-  [[0, NET - 1.98], [CW, NET - 1.98]],
-  [[0, NET + 1.98], [CW, NET + 1.98]],
-  [[0, 0.76], [CW, 0.76]],
-  [[0, CL - 0.76], [CW, CL - 0.76]],
-  [[CW / 2, 0], [CW / 2, NET - 1.98]],
-  [[CW / 2, NET + 1.98], [CW / 2, CL]],
-];
+// How much grey border is needed on each side to see every corner, also the ones
+// that the picture cuts off. `ratio` = height / width of the picture.
+function borderFor(points, ratio) {
+  const need = (outside) => Math.max(EDGE, Math.min(EDGE_MAX, outside > 0 ? outside + 0.05 : 0));
+  const xs = points.map((p) => p[0]);
+  const ys = points.map((p) => p[1]);
+  return {
+    left: need(-Math.min(0, ...xs)),
+    right: need(Math.max(1, ...xs) - 1),
+    top: need(-Math.min(0, ...ys) * ratio),
+    bottom: need((Math.max(1, ...ys) - 1) * ratio),
+  };
+}
+
+const NO_PICTURE = 'The picture from this video could not be loaded. Reload the page, or read the video again (the three dots at the top).';
 
 // Homography from 4 model corners -> 4 image points (normalized), via DLT.
 function solveHomography(dst) {
@@ -63,21 +72,53 @@ function projectPoint(H, X, Y) {
   return [(H[0] * X + H[1] * Y + H[2]) / w, (H[3] * X + H[4] * Y + H[5]) / w];
 }
 
+// Which corner comes next, on a small court.
+function NextCorner({ index }) {
+  return (
+    <svg viewBox="-1.2 -1 8.5 15.4" className="h-24 w-auto shrink-0" aria-hidden="true">
+      <CourtLines opacity={0.6} width={0.09} />
+      <NetLine width={0.1} />
+      {MODEL_CORNERS.map(([x, y], i) => (
+        <circle
+          key={i} cx={x} cy={y} r={i === index ? 0.85 : 0.5}
+          className={i === index ? 'animate-pulse' : undefined}
+          fill={i <= index ? 'hsl(var(--brand-ink))' : 'hsl(var(--background))'}
+          stroke="hsl(var(--brand-ink))" strokeWidth="0.16"
+        />
+      ))}
+    </svg>
+  );
+}
+
 export default function CalibrationCanvas({
   matchId,
   onSaved,
+  onCancel,
   initialPoints,
   imageSrc,
   onConfirm,
-  confirmLabel = 'Confirm corners',
+  confirmLabel = 'Use these corners',
 }) {
   const imgRef = useRef(null);
-  const [rect, setRect] = useState(null); // image bounding rect within padded wrap
-  const [points, setPoints] = useState([]); // normalized-to-image [x, y], may be <0 or >1
+  const [src, setSrc] = useState(imageSrc || null);
+  const [ratio, setRatio] = useState(9 / 16);
+  const [border, setBorder] = useState(() => borderFor([], 9 / 16));
+  const [rect, setRect] = useState(null); // where the picture lies inside the frame around it
+  const [points, setPoints] = useState([]); // shares of the picture; below 0 or above 1 is outside it
   const [prefilled, setPrefilled] = useState(false);
   const [dragIdx, setDragIdx] = useState(null);
+  const [lastIdx, setLastIdx] = useState(null);
+  const [pointer, setPointer] = useState(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(null);
+
+  // The picture needs the signed-in user, so it cannot simply be an address.
+  useEffect(() => {
+    if (imageSrc) { setSrc(imageSrc); return undefined; }
+    let url;
+    getFrame(matchId).then((u) => { url = u; setSrc(u); }).catch(() => setError(NO_PICTURE));
+    return () => url && URL.revokeObjectURL(url);
+  }, [imageSrc, matchId]);
 
   useEffect(() => {
     if (!prefilled && points.length === 0 && initialPoints?.length === 4) {
@@ -86,36 +127,56 @@ export default function CalibrationCanvas({
     }
   }, [initialPoints, points.length, prefilled]);
 
+  // The border follows the corners, but not while one is being dragged: the
+  // picture would move under the finger.
+  useEffect(() => {
+    if (dragIdx === null) setBorder(borderFor(points, ratio));
+  }, [points, ratio, dragIdx]);
+
   const measure = () => {
     const img = imgRef.current;
-    if (img) {
-      setRect({ w: img.clientWidth, h: img.clientHeight, left: img.offsetLeft, top: img.offsetTop });
-    }
+    if (img?.clientWidth) setRect({ w: img.clientWidth, h: img.clientHeight, left: img.offsetLeft, top: img.offsetTop });
   };
+  useLayoutEffect(measure, [border, ratio, src]);
   useEffect(() => {
     window.addEventListener('resize', measure);
     return () => window.removeEventListener('resize', measure);
   }, []);
 
-  // Pointer -> normalized image coords. Allowed to fall outside [0,1] so a
-  // court corner cut off by the frame edge can be placed in the margin.
+  // A corner that is cut off by the picture can be put next to it, on the border.
   const toNorm = (e) => {
     const img = imgRef.current.getBoundingClientRect();
+    const inside = (v, low, high) => Math.max(low, Math.min(high, v));
     return [
-      Math.max(-0.25, Math.min(1.25, (e.clientX - img.left) / img.width)),
-      Math.max(-0.25, Math.min(1.25, (e.clientY - img.top) / img.height)),
+      inside((e.clientX - img.left) / img.width, -border.left, 1 + border.right),
+      inside((e.clientY - img.top) / img.height, -border.top / ratio, 1 + border.bottom / ratio),
     ];
   };
 
   const onClick = (e) => {
-    if (dragIdx !== null) return;
-    const pt = toNorm(e);
-    setPoints((prev) => (prev.length >= 4 ? prev : [...prev, pt]));
+    if (dragIdx !== null || points.length >= 4) return;
+    setPoints([...points, toNorm(e)]);
+    setLastIdx(points.length);
   };
   const onPointerMove = (e) => {
+    if (!imgRef.current) return;
+    const at = toNorm(e);
+    if (e.pointerType === 'mouse' || dragIdx !== null) setPointer(at);
     if (dragIdx === null) return;
     const next = points.slice();
-    next[dragIdx] = toNorm(e);
+    next[dragIdx] = at;
+    setPoints(next);
+  };
+  const letGo = () => { setDragIdx(null); setPointer(null); };
+
+  // The arrow keys move the last corner by one pixel.
+  const onKeyDown = (e) => {
+    const step = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+    if (!step || lastIdx === null || !points[lastIdx] || !imgRef.current) return;
+    e.preventDefault();
+    const { naturalWidth: w, naturalHeight: h } = imgRef.current;
+    const next = points.slice();
+    next[lastIdx] = [points[lastIdx][0] + step[0] / w, points[lastIdx][1] + step[1] / h];
     setPoints(next);
   };
 
@@ -123,13 +184,8 @@ export default function CalibrationCanvas({
     setSaving(true);
     setError(null);
     try {
-      // Clamp to [0,1] for the pipeline (it works in image space); corners in
-      // the margin still give the right homography direction.
-      // Corners may sit OUTSIDE the frame (camera close to the court cuts the
-      // near baseline off) — keep them where the user dragged them; the
-      // backend fits the court to the painted lines that are visible.
-      // Auto-detected corners of a partial view (portrait phone video, zoomed
-      // pan) can lie far outside the frame; only guard against absurd values.
+      // Corners found by the app can lie far outside the picture (a zoomed-in
+      // view); only absurd values are cut.
       const clamped = points.map(([x, y]) => [Math.max(-3, Math.min(4, x)), Math.max(-3, Math.min(4, y))]);
       if (onConfirm) await onConfirm(clamped);
       else await saveCalibration(matchId, clamped);
@@ -144,95 +200,109 @@ export default function CalibrationCanvas({
   const next = STEPS[points.length];
   const toPx = ([x, y]) => rect && [rect.left + x * rect.w, rect.top + y * rect.h];
   const H = points.length === 4 ? solveHomography(points) : null;
+  const showLens = rect && src && pointer && (dragIdx !== null || points.length < 4);
+  const lensRight = pointer && pointer[0] < 0.5;
+  const share = (side) => `${(border[side] / (1 + border.left + border.right)) * 100}%`;
+  const farOut = points.some(([x, y]) => x < -border.left || x > 1 + border.right || y * ratio < -border.top || (y - 1) * ratio > border.bottom);
 
   return (
     <div>
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <p className="text-sm text-muted-foreground">
-          {next ? (
-            <>
-              Click the{' '}
-              <span className="font-medium" style={{ color: next.color }}>
-                {next.label.toLowerCase()}
-              </span>{' '}
-              of the outer (doubles) court — {points.length}/4. A corner cut off by the frame edge? Drag it into the grey margin.
-            </>
-          ) : (
-            'Drag any corner until the projected inner lines (service lines, centre line, net) sit on the real paint. Then confirm — NetCord fine-snaps from there.'
-          )}
-        </p>
-        <div className="flex gap-2">
-          <Button variant="outline" size="sm" disabled={!points.length} onClick={() => setPoints(points.slice(0, -1))}>
-            Undo
-          </Button>
-          <Button variant="outline" size="sm" disabled={!points.length} onClick={() => setPoints([])}>
-            Reset
-          </Button>
-          <Button size="sm" disabled={points.length !== 4 || saving} onClick={save}>
-            {saving ? 'Saving…' : confirmLabel}
-          </Button>
+      <div className={`mb-4 flex items-center gap-5 ${src ? '' : 'invisible'}`}>
+        {next && <NextCorner index={points.length} />}
+        <div className="min-w-0 flex-1" aria-live="polite">
+          <p className="text-xl font-bold text-foreground">
+            {next ? <>Now tap the <span className="text-brand-ink">{next.label}</span> corner</> : 'Do the thin lines lie on the painted ones?'}
+          </p>
+          <p className="mt-1 text-[15px] leading-6 text-muted-foreground">
+            {next
+              ? `Corner ${points.length + 1} of 4, on the outermost lines. Is it outside the picture? Then tap on the grey border where it would be.`
+              : farOut
+                ? 'If not, pull a corner to its place. A corner far outside the picture is not shown here: leave it, or start over.'
+                : 'If not, pull a corner to its place. It does not have to be perfect: we fit the lines exactly afterwards.'}
+          </p>
         </div>
       </div>
 
-      {/* Padded wrap: image sits inset so off-frame corners have somewhere to live. */}
       <div
-        className="relative cursor-crosshair select-none rounded-md border border-border bg-muted/40 p-[7%]"
+        className="relative cursor-crosshair touch-none select-none overflow-hidden rounded-xl bg-muted outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        style={{ paddingLeft: share('left'), paddingRight: share('right'), paddingTop: share('top'), paddingBottom: share('bottom') }}
+        tabIndex={0}
+        onKeyDown={onKeyDown}
         onClick={onClick}
         onPointerMove={onPointerMove}
-        onPointerUp={() => setDragIdx(null)}
-        onPointerLeave={() => setDragIdx(null)}
+        onPointerUp={letGo}
+        onPointerLeave={letGo}
       >
-        <img
-          ref={imgRef}
-          src={imageSrc || `/api/matches/${matchId}/frame`}
-          alt="Reference frame for court calibration"
-          className="block w-full rounded-sm"
-          draggable={false}
-          onLoad={measure}
-        />
+        {src ? (
+          <img
+            ref={imgRef} src={src} alt="A picture from your video" className="block w-full rounded-sm" draggable={false}
+            onLoad={(e) => { setRatio(e.currentTarget.naturalHeight / e.currentTarget.naturalWidth); measure(); }}
+            onError={() => { setSrc(null); setError(NO_PICTURE); }}
+          />
+        ) : (
+          <div className="flex aspect-video items-center justify-center text-[15px] text-muted-foreground">{error ? 'No picture' : 'Loading the picture …'}</div>
+        )}
         {rect && (
           <svg className="pointer-events-none absolute inset-0 h-full w-full">
             {points.length >= 2 && (
               <polygon
-                points={points.slice(0, points.length === 4 ? 4 : points.length).map((p) => toPx(p).join(',')).join(' ')}
-                fill={points.length === 4 ? 'rgba(198,244,50,0.06)' : 'none'}
-                stroke="#c6f432"
-                strokeWidth="2"
+                points={points.map((p) => toPx(p).join(',')).join(' ')}
+                fill={points.length === 4 ? `${LIME}14` : 'none'} stroke={LIME} strokeWidth="2"
                 strokeDasharray={points.length === 4 ? 'none' : '5 4'}
               />
             )}
-            {H && MODEL_LINES.map((seg, i) => {
-              const a = toPx(projectPoint(H, seg[0][0], seg[0][1]));
-              const b = toPx(projectPoint(H, seg[1][0], seg[1][1]));
-              return <line key={i} x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} stroke="#7fd4ff" strokeWidth="1.2" opacity="0.85" />;
+            {H && LINES.slice(4).map(([x1, y1, x2, y2], i) => {
+              const a = toPx(projectPoint(H, x1, y1));
+              const b = toPx(projectPoint(H, x2, y2));
+              return <line key={i} x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} stroke={SKY} strokeWidth="1.3" />;
             })}
             {H && (() => {
               const a = toPx(projectPoint(H, 0, NET));
               const b = toPx(projectPoint(H, CW, NET));
-              return <line x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} stroke="#ff6a48" strokeWidth="1.5" strokeDasharray="6 4" />;
+              return <line x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} stroke="#fff" strokeWidth="1.5" strokeDasharray="6 4" />;
             })()}
             {points.map((p, i) => {
               const [px, py] = toPx(p);
               return (
                 <g key={i} className="pointer-events-auto" style={{ cursor: 'grab' }}>
-                  <circle cx={px} cy={py} r="13" fill="transparent"
-                    onPointerDown={(e) => { e.stopPropagation(); setDragIdx(i); }} />
-                  <circle cx={px} cy={py} r="6" fill={STEPS[i].color} stroke="#080d0b" strokeWidth="1.5" />
-                  <text x={px + 10} y={py - 10} fill={STEPS[i].color} fontSize="11" fontFamily="Plus Jakarta Sans, sans-serif" fontWeight="700">
-                    {STEPS[i].key}
-                  </text>
+                  <circle
+                    cx={px} cy={py} r="22" fill="transparent"
+                    onClick={(e) => e.stopPropagation()}
+                    onPointerDown={(e) => { e.stopPropagation(); setDragIdx(i); setLastIdx(i); setPointer(p); }}
+                  />
+                  <circle cx={px} cy={py} r="8" fill="none" stroke="#000" strokeWidth="5" pointerEvents="none" />
+                  <circle cx={px} cy={py} r="8" fill="none" stroke={LIME} strokeWidth="2.5" pointerEvents="none" />
+                  <circle cx={px} cy={py} r="1.6" fill={LIME} pointerEvents="none" />
                 </g>
               );
             })}
           </svg>
         )}
+        {showLens && (
+          <div
+            className="pointer-events-none absolute overflow-hidden rounded-full border-2 border-white shadow-xl"
+            style={{
+              width: LENS, height: LENS, top: rect.top + 10, left: lensRight ? rect.left + rect.w - LENS - 10 : rect.left + 10,
+              backgroundColor: '#222', backgroundRepeat: 'no-repeat', backgroundImage: `url("${src}")`,
+              backgroundSize: `${rect.w * ZOOM}px ${rect.h * ZOOM}px`,
+              backgroundPosition: `${LENS / 2 - pointer[0] * rect.w * ZOOM}px ${LENS / 2 - pointer[1] * rect.h * ZOOM}px`,
+            }}
+          >
+            <span className="absolute left-1/2 top-0 h-full w-px -translate-x-1/2" style={{ background: LIME }} />
+            <span className="absolute left-0 top-1/2 h-px w-full -translate-y-1/2" style={{ background: LIME }} />
+          </div>
+        )}
       </div>
-      {H && (
-        <p className="mt-2 text-xs text-muted-foreground">
-          <span style={{ color: '#7fd4ff' }}>Blue</span> = projected court lines · <span style={{ color: '#ff6a48' }}>orange dashed</span> = net. Align them to the paint.
-        </p>
-      )}
-      {error && <p className="mt-2 text-sm text-danger">{error}</p>}
+
+      <div className="mt-5 flex flex-wrap items-center gap-2">
+        <Button size="xl" disabled={!src || points.length !== 4 || saving} onClick={save}>{saving ? 'Saving …' : confirmLabel}</Button>
+        <Button variant="ghost" className="h-11 rounded-full px-4" disabled={!points.length} onClick={() => setPoints(points.slice(0, -1))}>
+          <Undo2 /> Undo
+        </Button>
+        <Button variant="ghost" className="h-11 rounded-full px-4" disabled={!points.length} onClick={() => setPoints([])}>Start over</Button>
+        {onCancel && <Button variant="ghost" className="ml-auto h-11 rounded-full px-4" onClick={onCancel}>Cancel</Button>}
+      </div>
+      {error && <p className="mt-3 text-[15px] text-danger" role="alert">{error}</p>}
     </div>
   );
 }

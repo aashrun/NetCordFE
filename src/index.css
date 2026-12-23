@@ -33,6 +33,13 @@
     --warning-subtle: 44 75% 88%;
 
     --coral: 11 80% 45%;
+
+    /* The two players. The same two colours everywhere: you, and the other one. */
+    --you: 80 100% 27%;
+    --them: 217 67% 51%;
+    --brand-ink: 80 100% 23%;
+    --court: 138 24% 89%;
+    --court-line: 155 25% 35%;
   }
 
   .dark {
@@ -64,6 +71,40 @@
     --warning-subtle: 44 55% 12%;
 
     --coral: 11 100% 64%;
+
+    --you: 74 90% 58%;
+    --them: 213 100% 65%;
+    --brand-ink: 74 90% 58%;
+    --court: 158 26% 9%;
+    --court-line: 140 14% 62%;
+  }
+
+  /* On paper every page is light, whatever the screen shows. */
+  @media print {
+    :root,
+    .dark {
+      --background: 0 0% 100%;
+      --foreground: 160 24% 8%;
+      --surface: 0 0% 100%;
+      --surface-foreground: 160 24% 8%;
+      --muted: 130 12% 94%;
+      --muted-foreground: 155 8% 34%;
+      --border: 140 8% 80%;
+      --input: 140 8% 80%;
+      --brand-subtle: 74 60% 88%;
+      --brand-subtle-foreground: 74 70% 20%;
+      --success: 142 55% 32%;
+      --success-subtle: 142 45% 88%;
+      --danger: 11 80% 45%;
+      --danger-subtle: 11 70% 90%;
+      --warning: 40 85% 34%;
+      --warning-subtle: 44 75% 88%;
+      --you: 80 100% 27%;
+      --them: 217 67% 51%;
+      --brand-ink: 80 100% 23%;
+      --court: 138 20% 95%;
+      --court-line: 155 18% 45%;
+    }
   }
 }
 
@@ -100,6 +141,12 @@
   --color-warning-subtle: hsl(var(--warning-subtle));
 
   --color-coral: hsl(var(--coral));
+
+  --color-you: hsl(var(--you));
+  --color-them: hsl(var(--them));
+  --color-brand-ink: hsl(var(--brand-ink));
+  --color-court: hsl(var(--court));
+  --color-court-line: hsl(var(--court-line));
 }
 
 @layer base {
@@ -145,13 +192,30 @@
   line-height: 1.08;
 }
 
+/* Small labels. Sentence case, so they read like words and not like codes. */
 @utility mono-label {
   font-family: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
-  font-size: 11px;
-  font-weight: 700;
+  font-size: 13px;
+  font-weight: 600;
   letter-spacing: 0;
-  text-transform: uppercase;
 }
+
+/* Two thin lines side by side, like the side lines of a court. */
+@utility tramline {
+  height: 5px;
+  border-top: 1px solid hsl(var(--court-line) / 0.45);
+  border-bottom: 1px solid hsl(var(--court-line) / 0.45);
+}
+
+@utility numbers {
+  font-family: "Sora", "Plus Jakarta Sans", ui-sans-serif, sans-serif;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+
+.light .logo { filter: brightness(0.5) saturate(1.35); }
+@media print { .logo { filter: brightness(0.45) saturate(1.4); } }
 
 @keyframes collapsible-down {
   from { height: 0; }
@@ -163,3 +227,54 @@
 }
 .animate-collapsible-down { animation: collapsible-down 180ms ease-out; }
 .animate-collapsible-up { animation: collapsible-up 180ms ease-out; }
+
+/* Court lines that are painted one after the other (pathLength="1" on the line). */
+@keyframes paint-line {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+.paint-line {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: paint-line 700ms cubic-bezier(0.65, 0, 0.35, 1) forwards;
+}
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+.rise { animation: rise 420ms cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+
+@keyframes pop {
+  from { transform: scale(0); }
+  to { transform: scale(1); }
+}
+.pop { animation: pop 380ms cubic-bezier(0.2, 0.9, 0.3, 1.2) both; transform-box: fill-box; transform-origin: center; }
+
+@media (prefers-reduced-motion: reduce) {
+  .paint-line, .rise, .pop { animation: none; stroke-dashoffset: 0; }
+}
+
+@page {
+  size: A4;
+  margin: 14mm 13mm;
+}
+@media print {
+  html,
+  body,
+  #root,
+  [data-scroll],
+  [data-shell] {
+    height: auto !important;
+    overflow: visible !important;
+    display: block;
+    background: #fff !important;
+  }
+  body {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  [data-shell] * { animation: none !important; }
+  .keep-together { break-inside: avoid; }
+  .keep-with-next { break-after: avoid; break-inside: avoid; }
+}

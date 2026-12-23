@@ -5,9 +5,11 @@ import Login from './pages/Login.jsx';
 import Onboarding from './pages/Onboarding.jsx';
 import Overview from './pages/Overview.jsx';
 import Matches from './pages/Matches.jsx';
+import NewMatch from './pages/NewMatch.jsx';
 import MatchDetail from './pages/MatchDetail.jsx';
 import Players from './pages/Players.jsx';
 import PlayerProgress from './pages/PlayerProgress.jsx';
+import Lab from './pages/Lab.jsx';
 import Testing from './pages/Testing.jsx';
 
 export default function App() {
@@ -18,9 +20,11 @@ export default function App() {
       <Route element={<AuthGate><AppShell /></AuthGate>}>
         <Route index element={<Overview />} />
         <Route path="matches" element={<Matches />} />
+        <Route path="matches/new" element={<NewMatch />} />
         <Route path="matches/:id" element={<MatchDetail />} />
         <Route path="players" element={<Players />} />
         <Route path="players/:id" element={<PlayerProgress />} />
+        <Route path="lab" element={<Lab />} />
         <Route path="testing" element={<Testing />} />
         <Route path="testing/:stageId" element={<Testing />} />
       </Route>

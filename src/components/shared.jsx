@@ -1,92 +1,58 @@
-import { Badge } from './ui/badge.jsx';
 import { cn } from '../lib/utils.js';
+import { STATUS, readingState } from '../lib/words.js';
 
 export function PageHeader({ title, sub, children }) {
   return (
-    <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
-      <div>
-        <h1 className="display-title text-4xl text-foreground">{title}</h1>
-        {sub && <p className="mt-2 max-w-xl text-sm text-muted-foreground">{sub}</p>}
+    <div className="mb-8 flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
+      <div className="min-w-0">
+        <h1 className="display-title text-[34px] text-foreground sm:text-[42px]">{title}</h1>
+        {sub && <p className="mt-2 max-w-xl text-base leading-7 text-muted-foreground">{sub}</p>}
       </div>
       {children && <div className="flex items-center gap-2">{children}</div>}
     </div>
   );
 }
 
-const STATUS = {
-  queued: { label: 'Queued', variant: 'muted' },
-  processing: { label: 'Analyzing video', variant: 'brand', pulse: true },
-  awaiting_calibration: { label: 'Needs calibration', variant: 'warning' },
-  analyzing: { label: 'Crunching analytics', variant: 'brand', pulse: true },
-  done: { label: 'Analyzed', variant: 'success' },
-  failed: { label: 'Failed', variant: 'danger' },
-};
+const DOT = { good: 'bg-success', warning: 'bg-warning', danger: 'bg-danger' };
 
-export function StatusBadge({ status, pct }) {
-  const s = STATUS[status] || { label: status, variant: 'muted' };
+// The state of a match: a dot and plain words.
+export function StatusLine({ match, className }) {
+  const s = STATUS[match.status] || { label: match.status };
+  const { percent } = readingState(match);
   return (
-    <Badge variant={s.variant} className={cn('mono-label', s.pulse && 'animate-pulse')}>
-      {s.label}
-      {s.pulse && typeof pct === 'number' ? ` ${pct}%` : ''}
-    </Badge>
-  );
-}
-
-export function MonoStat({ label, value, unit }) {
-  return (
-    <div className="flex items-baseline justify-between border-b border-border py-2 last:border-b-0">
-      <span className="mono-label text-muted-foreground">{label}</span>
-      <span className="display-title text-2xl text-foreground">
-        {value ?? '—'}
-        {unit && <span className="ml-1 text-sm font-normal text-muted-foreground">{unit}</span>}
-      </span>
-    </div>
-  );
-}
-
-export function ZoneGrid({ zones, side }) {
-  if (!zones) return null;
-  // Rows are distance from the net; render net at top for the near player's
-  // half and at the bottom for the far player's half so it reads like the court.
-  const rows = side === 'near' ? ['front', 'mid', 'rear'] : ['rear', 'mid', 'front'];
-  return (
-    <div>
-      <div className="mono-label mb-1 text-center text-muted-foreground">
-        {side === 'near' ? 'net' : 'baseline'}
-      </div>
-      <div className="grid grid-cols-2 gap-1">
-        {rows.flatMap((band) =>
-          ['left', 'right'].map((lr) => {
-            const key = `${band}_${side === 'near' ? lr : lr === 'left' ? 'right' : 'left'}`;
-            const v = zones[key] ?? 0;
-            return (
-              <div
-                key={band + lr}
-                className="relative flex h-12 items-center justify-center rounded-sm border border-border"
-                style={{ backgroundColor: `hsl(74 90% 58% / ${Math.min(v, 60) / 75})` }}
-              >
-                <span className="mono-label text-foreground">{Math.round(v)}%</span>
-                <span className="absolute bottom-0.5 right-1 text-[9px] uppercase text-muted-foreground">
-                  {band}
-                </span>
-              </div>
-            );
-          })
-        )}
-      </div>
-      <div className="mono-label mt-1 text-center text-muted-foreground">
-        {side === 'near' ? 'baseline' : 'net'}
-      </div>
-    </div>
-  );
-}
-
-export function Delta({ value }) {
-  if (value === null || value === undefined) return null;
-  const up = value > 0;
-  return (
-    <span className={cn('mono-label', up ? 'text-brand' : value < 0 ? 'text-danger' : 'text-muted-foreground')}>
-      {up ? '▲' : value < 0 ? '▼' : '·'} {Math.abs(value)}%
+    <span className={cn('inline-flex items-center gap-2 text-sm font-semibold text-foreground', className)}>
+      <span className={cn('h-2 w-2 shrink-0 rounded-full', DOT[s.tone] || 'bg-brand-ink', s.busy && match.status !== 'queued' && 'animate-pulse')} />
+      {s.label}{s.busy && match.status !== 'queued' ? ` · ${percent}%` : ''}
     </span>
   );
+}
+
+// Time in six parts of one half, net on top.
+export function ZoneGrid({ zones, colour = 'you' }) {
+  if (!zones) return null;
+  return (
+    <div>
+      <div className="mb-1 border-t-2 border-foreground pt-1 text-center text-xs text-muted-foreground">net</div>
+      <div className="grid grid-cols-2 gap-1">
+        {['front', 'mid', 'rear'].flatMap((band) => ['left', 'right'].map((lr) => {
+          const v = zones[`${band}_${lr}`] ?? 0;
+          return (
+            <div
+              key={band + lr}
+              className="flex h-12 items-center justify-center rounded-sm border border-border text-sm font-semibold tabular-nums text-foreground"
+              style={{ backgroundColor: `hsl(var(--${colour}) / ${Math.min(v, 60) / 110})` }}
+              title={`${{ front: 'At the net', mid: 'Middle', rear: 'At the back' }[band]}, ${lr}`}
+            >
+              {Math.round(v)}%
+            </div>
+          );
+        }))}
+      </div>
+      <div className="mt-1 text-center text-xs text-muted-foreground">back</div>
+    </div>
+  );
+}
+
+export function Loading({ children = 'Loading …' }) {
+  return <p className="animate-pulse py-16 text-center text-[15px] font-medium text-muted-foreground">{children}</p>;
 }

@@ -1,28 +1,20 @@
 import { useState } from 'react';
 import { useAuth0 } from '@auth0/auth0-react';
-import { Activity, Check, Shield, Timer } from 'lucide-react';
+import { Check } from 'lucide-react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
+import Logo from '../components/Logo.jsx';
 import { Button } from '../components/ui/button.jsx';
 import { auth0Settings, isAuth0Configured } from '../auth/auth0Settings.js';
 
 const linDanImage =
   'https://upload.wikimedia.org/wikipedia/commons/thumb/5/50/Lin_Dan%2C_China_%287758874382%29.jpg/960px-Lin_Dan%2C_China_%287758874382%29.jpg';
 
-function BrandMark() {
-  return (
-    <img
-      src="/NetCord-Logo.png"
-      alt="NetCord"
-      className="h-20 w-[270px] max-w-[68vw] object-contain sm:h-24 sm:w-[300px]"
-    />
-  );
-}
 
 function LoginLayout({ loading, onSignIn, onCreateWorkspace }) {
   const checks = [
-    { icon: Activity, text: 'Singles movement metrics by court zone' },
-    { icon: Timer, text: 'Progress history for players and academies' },
-    { icon: Shield, text: 'Hosted authentication through Auth0' },
+    'How far you ran, and where you stood',
+    'Every rally, ready to watch again',
+    'What to work on next, in plain words',
   ];
 
   return (
@@ -40,22 +32,19 @@ function LoginLayout({ loading, onSignIn, onCreateWorkspace }) {
         <div className="absolute right-20 top-24 h-[42%] w-px bg-white/18" />
         <div className="absolute bottom-28 left-10 right-20 h-px bg-brand/80" />
 
-        <div className="absolute left-8 top-8 text-white drop-shadow-[0_12px_28px_rgba(0,0,0,0.45)]">
-          <BrandMark />
-        </div>
+        <img src="/NetCord-Logo.png" alt="NetCord" className="absolute left-8 top-8 h-24 w-auto object-contain" />
 
         <div className="absolute bottom-10 left-8 max-w-md pr-8 text-white drop-shadow-[0_12px_32px_rgba(0,0,0,0.55)]">
-          <p className="mono-label text-brand">match intelligence for badminton singles</p>
-          <h1 className="display-title mt-3 text-6xl leading-none">
-            See the court the way champions recover.
+          <h1 className="display-title text-balance text-5xl leading-[1.04] xl:text-6xl">
+            Your match, in a report you can read in a minute.
           </h1>
           <div className="mt-6 flex flex-col gap-3">
             {checks.map((item) => (
-              <div key={item.text} className="flex items-center gap-3 text-sm font-semibold text-white/86">
+              <div key={item} className="flex items-center gap-3 text-[17px] font-semibold text-white/90">
                 <span className="flex h-6 w-6 items-center justify-center rounded-full bg-brand text-brand-foreground">
                   <Check className="h-3.5 w-3.5" />
                 </span>
-                {item.text}
+                {item}
               </div>
             ))}
           </div>
@@ -67,31 +56,21 @@ function LoginLayout({ loading, onSignIn, onCreateWorkspace }) {
 
       <section className="flex flex-1 flex-col">
         <div className="px-6 py-5 lg:hidden">
-          <BrandMark />
+          <Logo className="h-16 w-auto" />
         </div>
         <div className="flex flex-1 items-center justify-center px-6 py-10">
           <div className="w-full max-w-md">
-            <p className="mono-label mb-3 text-brand">film room access</p>
-            <h1 className="display-title text-5xl text-foreground">Welcome back</h1>
-            <p className="mt-3 text-sm leading-6 text-muted-foreground">
-              Sign in to upload singles match videos, track player coverage, and document progress over time.
+            <h1 className="display-title text-5xl text-foreground">Welcome</h1>
+            <p className="mt-3 text-[17px] leading-7 text-muted-foreground">
+              Film a singles match, add the video, read your report.
             </p>
 
-            <Button type="button" size="lg" className="mt-8 h-12 w-full rounded-full" disabled={loading} onClick={onSignIn}>
-              {loading ? 'Opening Auth0...' : 'Sign in with Auth0'}
+            <Button type="button" size="xl" className="mt-8 h-14 w-full text-lg" disabled={loading} onClick={onSignIn}>
+              {loading ? 'One moment …' : 'Sign in'}
             </Button>
-
-            <p className="mt-8 text-center text-sm text-muted-foreground">
-              New to NetCord?{' '}
-              <button
-                type="button"
-                className="font-semibold text-brand hover:underline"
-                disabled={loading}
-                onClick={onCreateWorkspace}
-              >
-                Create your workspace
-              </button>
-            </p>
+            <Button type="button" variant="outline" size="xl" className="mt-3 h-14 w-full border-2 text-lg" disabled={loading} onClick={onCreateWorkspace}>
+              I am new here
+            </Button>
           </div>
         </div>
       </section>

@@ -1,64 +1,63 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import {
-  LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip as ChartTooltip,
-  ResponsiveContainer, Legend,
-} from 'recharts';
-import { ArrowLeft, TrendingUp, TrendingDown, Info } from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card.jsx';
-import { Badge } from '../components/ui/badge.jsx';
-import { PageHeader, Delta } from '../components/shared.jsx';
-import { MatchCard } from './Matches.jsx';
+import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { ArrowLeft, Info, Plus, TrendingDown, TrendingUp } from 'lucide-react';
+import { Button } from '../components/ui/button.jsx';
+import MatchCard from '../components/MatchCard.jsx';
+import { Loading, PageHeader } from '../components/shared.jsx';
 import { getProgress, getPlayer } from '../lib/api.js';
 import { useAccount } from '../lib/account.jsx';
+import { plural } from '../lib/words.js';
 
-const LIME = '#c6f432';
-const CORAL = '#ff6a48';
-const CHALK = 'rgba(237,245,238,0.35)';
-
-const INSIGHT_STYLE = {
-  improvement: { variant: 'brand', icon: TrendingUp, label: 'Improvement' },
-  regression: { variant: 'danger', icon: TrendingDown, label: 'Regression' },
-  weakness: { variant: 'danger', icon: TrendingDown, label: 'Weakness' },
-  note: { variant: 'warning', icon: Info, label: 'Note' },
+const KIND = {
+  improvement: { icon: TrendingUp, colour: 'text-success' },
+  regression: { icon: TrendingDown, colour: 'text-danger' },
+  weakness: { icon: TrendingDown, colour: 'text-warning' },
+  note: { icon: Info, colour: 'text-warning' },
 };
 
-function TrendCard({ title, data, lines }) {
+function Tip({ active, payload, unit }) {
+  if (!active || !payload?.length) return null;
+  const row = payload[0].payload;
   return (
-    <Card>
-      <CardHeader className="pb-2">
-        <CardTitle className="mono-label text-muted-foreground">{title}</CardTitle>
-      </CardHeader>
-      <CardContent className="h-56">
+    <div className="max-w-[230px] rounded-lg border border-border bg-background px-3 py-2 shadow-xl">
+      <p className="numbers text-lg text-foreground">{payload[0].value} <span className="text-sm font-semibold text-muted-foreground">{unit}</span></p>
+      <p className="truncate text-sm text-foreground">{row.title}</p>
+      <p className="text-[13px] text-muted-foreground">{row.date}</p>
+    </div>
+  );
+}
+
+// One number over the matches. The last value is written out.
+function Trend({ title, text, unit, data, field }) {
+  const rows = data.filter((d) => d[field] != null);
+  if (rows.length < 2) return null;
+  const last = rows.at(-1)[field];
+  const axis = { fill: 'hsl(var(--muted-foreground))', fontSize: 13 };
+  return (
+    <figure className="rounded-2xl bg-background p-5">
+      <figcaption className="flex items-start justify-between gap-4">
+        <span>
+          <span className="block text-base font-bold text-foreground">{title}</span>
+          <span className="block text-sm text-muted-foreground">{text}</span>
+        </span>
+        <span className="numbers whitespace-nowrap text-2xl text-foreground">{last}<span className="ml-1 text-sm font-semibold text-muted-foreground">{unit}</span></span>
+      </figcaption>
+      <div className="mt-4 h-44">
         <ResponsiveContainer width="100%" height="100%">
-          <LineChart data={data} margin={{ top: 6, right: 12, bottom: 0, left: -18 }}>
-            <CartesianGrid stroke="rgba(237,245,238,0.07)" vertical={false} />
-            <XAxis dataKey="label" tick={{ fill: CHALK, fontSize: 11, fontFamily: 'Plus Jakarta Sans' }} tickLine={false} axisLine={false} />
-            <YAxis tick={{ fill: CHALK, fontSize: 11, fontFamily: 'Plus Jakarta Sans' }} tickLine={false} axisLine={false} />
-            <ChartTooltip
-              contentStyle={{
-                background: '#0d1512', border: '1px solid rgba(237,245,238,0.15)',
-                borderRadius: 8, fontSize: 12, fontFamily: 'Plus Jakarta Sans',
-              }}
-              labelStyle={{ color: CHALK }}
+          <LineChart data={rows} margin={{ top: 8, right: 12, bottom: 0, left: -14 }}>
+            <CartesianGrid stroke="hsl(var(--border))" vertical={false} />
+            <XAxis dataKey="label" tick={axis} tickLine={false} axisLine={false} minTickGap={24} />
+            <YAxis tick={axis} tickLine={false} axisLine={false} width={44} domain={[0, 'auto']} tickCount={4} />
+            <Tooltip content={<Tip unit={unit} />} cursor={{ stroke: 'hsl(var(--muted-foreground))', strokeWidth: 1 }} />
+            <Line
+              type="linear" dataKey={field} stroke="hsl(var(--you))" strokeWidth={2} isAnimationActive={false}
+              dot={{ r: 4, fill: 'hsl(var(--you))', stroke: 'hsl(var(--background))', strokeWidth: 2 }} activeDot={{ r: 6, fill: 'hsl(var(--you))', stroke: 'hsl(var(--background))', strokeWidth: 2 }}
             />
-            {lines.length > 1 && <Legend wrapperStyle={{ fontSize: 11, fontFamily: 'Plus Jakarta Sans' }} />}
-            {lines.map((l) => (
-              <Line
-                key={l.key}
-                type="monotone"
-                dataKey={l.key}
-                name={l.name}
-                stroke={l.color}
-                strokeWidth={2}
-                dot={{ r: 3, fill: l.color, strokeWidth: 0 }}
-                connectNulls
-              />
-            ))}
           </LineChart>
         </ResponsiveContainer>
-      </CardContent>
-    </Card>
+      </div>
+    </figure>
   );
 }
 
@@ -67,169 +66,110 @@ export default function PlayerProgress() {
   const { account } = useAccount();
   const [progress, setProgress] = useState(null);
   const [player, setPlayer] = useState(null);
+  const [error, setError] = useState(null);
 
   useEffect(() => {
-    getProgress(id).then(setProgress).catch(() => {});
-    getPlayer(id).then(setPlayer).catch(() => {});
+    setProgress(null);
+    Promise.all([getProgress(id), getPlayer(id)]).then(([a, b]) => { setProgress(a); setPlayer(b); }).catch((e) => setError(e.message));
   }, [id]);
 
-  if (!progress || !player) return null;
+  if (error) return <p className="text-[15px] text-danger">{error}</p>;
+  if (!progress || !player) return <Loading />;
 
-  const isAcademy = account?.type === 'academy';
-  const chartData = progress.series.map((s, i) => ({
-    label: new Date(s.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }),
-    idx: i + 1,
-    coverage: s.coverage,
-    workRate: s.distancePerMin,
-    avgSpeed: s.avgSpeed,
-    topSpeed: s.topSpeed,
-    pointsWon: s.pointsWon,
-    pointsLost: s.pointsLost,
-  }));
-
-  const d = progress.deltas;
+  const academy = account?.type === 'academy';
+  const n = progress.matchesAnalyzed;
+  const data = progress.series.map((s) => {
+    const f = (v, by = 1, d = 1) => (v == null ? null : Number((v * by).toFixed(d)));
+    const z = s.zones || {};
+    return {
+      title: s.title,
+      date: new Date(s.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }),
+      label: new Date(s.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }),
+      perRally: s.perRallyM,
+      avg: f(s.avgSpeed, 3.6),
+      top: f(s.topSpeed, 3.6),
+      net: z.front_left == null ? null : f(Number(z.front_left) + Number(z.front_right), 1, 0),
+      won: s.pointsWon != null && s.pointsWon + s.pointsLost > 0 ? Math.round((100 * s.pointsWon) / (s.pointsWon + s.pointsLost)) : null,
+    };
+  });
 
   return (
     <>
-      {isAcademy && (
-        <Link to="/players" className="mono-label mb-4 inline-flex items-center gap-1.5 text-muted-foreground hover:text-brand">
-          <ArrowLeft className="h-3.5 w-3.5" /> Players
+      {academy && (
+        <Link to="/players" className="mb-5 inline-flex items-center gap-1.5 text-[15px] font-medium text-muted-foreground hover:text-foreground">
+          <ArrowLeft className="h-4 w-4" /> All players
         </Link>
       )}
       <PageHeader
-        title={progress.player.name}
-        sub={`${progress.matchesAnalyzed} analyzed match${progress.matchesAnalyzed === 1 ? '' : 'es'}${
-          progress.player.handedness ? ` · ${progress.player.handedness}-handed` : ''
-        }`}
-      />
+        title={academy ? progress.player.name : 'Your progress'}
+        sub={[n ? `${plural(n, 'match', 'matches')} measured` : 'No matches measured yet', progress.player.handedness && `${progress.player.handedness}-handed`].filter(Boolean).join(' · ')}
+      >
+        <Button asChild size="xl"><Link to={`/matches/new?player=${progress.player.id}`}><Plus /> Add a match</Link></Button>
+      </PageHeader>
 
-      {progress.matchesAnalyzed === 0 && (
-        <Card>
-          <CardContent className="pt-6 text-sm text-muted-foreground">
-            No analyzed matches yet. Upload one from the Matches page and calibrate the court — progress
-            tracking starts with the first completed analysis.
-          </CardContent>
-        </Card>
-      )}
-
-      {d && (
-        <Card className="mb-4">
-          <CardContent className="flex flex-wrap gap-x-10 gap-y-3 pt-6">
-            {[
-              ['Coverage', 'coverage'],
-              ['Work rate', 'distancePerMin'],
-              ['Avg speed', 'avgSpeed'],
-              ['Top speed', 'topSpeed'],
-            ].map(([label, key]) => (
-              <div key={key}>
-                <span className="mono-label block text-muted-foreground">{label}</span>
-                <div className="mt-1 flex items-center gap-3">
-                  <span className="mono-label text-muted-foreground">prev</span>
-                  <Delta value={d.vsPrevious[key]} />
-                  <span className="mono-label text-muted-foreground">first</span>
-                  <Delta value={d.vsFirst[key]} />
-                </div>
-              </div>
-            ))}
-          </CardContent>
-        </Card>
-      )}
-
-      {progress.insights.length > 0 && (
-        <div className="mb-6 flex flex-col gap-2">
-          {progress.insights.map((ins, i) => {
-            const s = INSIGHT_STYLE[ins.kind] || INSIGHT_STYLE.note;
-            return (
-              <Card key={i}>
-                <CardContent className="flex items-center gap-3 py-3">
-                  <s.icon className={`h-4 w-4 shrink-0 ${ins.kind === 'improvement' ? 'text-brand' : ins.kind === 'note' ? 'text-warning' : 'text-danger'}`} />
-                  <Badge variant={s.variant} className="mono-label shrink-0">{s.label}</Badge>
-                  <span className="text-sm text-foreground">{ins.text}</span>
-                </CardContent>
-              </Card>
-            );
-          })}
-        </div>
-      )}
-
-      {progress.drillPlan?.length > 0 && (
-        <Card className="mb-6 border-brand/30">
-          <CardHeader className="pb-2">
-            <CardTitle className="display-title text-2xl">Training plan</CardTitle>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-3">
-            {progress.drillPlan.map((drill) => (
-              <div key={drill.metric} className="rounded-md border border-border bg-background/60 p-3">
-                <div className="flex flex-wrap items-center gap-2">
-                  <Badge variant="brand" className="mono-label">#{drill.rank}</Badge>
-                  <span className="display-title text-lg text-foreground">{drill.title}</span>
-                  <Badge variant="muted" className="mono-label">seen in {drill.seenIn} signal{drill.seenIn === 1 ? '' : 's'}</Badge>
-                </div>
-                <p className="mt-2 text-sm text-foreground">{drill.protocol}</p>
-                <p className="mt-1 text-xs text-muted-foreground">{drill.why}</p>
-              </div>
-            ))}
-          </CardContent>
-        </Card>
-      )}
-
-      {chartData.length >= 2 && (
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          <TrendCard title="Court coverage (%)" data={chartData} lines={[{ key: 'coverage', name: 'coverage', color: LIME }]} />
-          <TrendCard title="Work rate (m/min)" data={chartData} lines={[{ key: 'workRate', name: 'work rate', color: LIME }]} />
-          <TrendCard
-            title="Speed (m/s)"
-            data={chartData}
-            lines={[
-              { key: 'avgSpeed', name: 'avg', color: LIME },
-              { key: 'topSpeed', name: 'top', color: CORAL },
-            ]}
-          />
-          {chartData.some((c) => c.pointsWon !== null) && (
-            <TrendCard
-              title="Points per match"
-              data={chartData}
-              lines={[
-                { key: 'pointsWon', name: 'won', color: LIME },
-                { key: 'pointsLost', name: 'lost', color: CORAL },
-              ]}
-            />
-          )}
-        </div>
-      )}
-
-      {progress.latest?.strokeMix && Object.keys(progress.latest.strokeMix).length > 0 && (
-        <Card className="mt-4">
-          <CardHeader className="pb-2">
-            <CardTitle className="mono-label text-muted-foreground">Stroke mix by match</CardTitle>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-2">
-            {progress.series.filter((s) => s.strokeMix).map((s) => (
-              <div key={s.matchId} className="flex flex-wrap items-center gap-2">
-                <span className="mono-label w-40 truncate text-muted-foreground">{s.title}</span>
-                {Object.entries(s.strokeMix).sort((a, b) => b[1] - a[1]).map(([stroke, count]) => (
-                  <Badge key={stroke} variant="muted" className="mono-label">{stroke} ×{count}</Badge>
-                ))}
-              </div>
-            ))}
-          </CardContent>
-        </Card>
-      )}
-      {chartData.length === 1 && progress.matchesAnalyzed > 0 && (
-        <p className="text-sm text-muted-foreground">
-          Trends unlock after a second analyzed match.
+      {progress.olderMatches > 0 && (
+        <p className="mb-8 max-w-2xl rounded-xl border border-warning/60 bg-warning-subtle/50 px-5 py-4 text-[15px] leading-6 text-foreground/85">
+          {plural(progress.olderMatches, 'match', 'matches')} from an older version {progress.olderMatches === 1 ? 'is' : 'are'} left out, because distances were measured too long back then.
+          Open {progress.olderMatches === 1 ? 'it' : 'them'} below and choose “Read it again” to include {progress.olderMatches === 1 ? 'it' : 'them'}.
         </p>
       )}
 
-      {player.matches?.length > 0 && (
-        <>
-          <h2 className="display-title mb-4 mt-10 text-2xl text-foreground">Match library</h2>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {player.matches.map((m) => (
-              <MatchCard key={m.id} match={{ ...m, player: { name: progress.player.name } }} />
+      {progress.insights.length > 0 && (
+        <ul className="mb-10 grid max-w-3xl gap-3">
+          {progress.insights.map((ins) => {
+            const k = KIND[ins.kind] || KIND.note;
+            return (
+              <li key={ins.metric + ins.kind} className="flex gap-3 text-[17px] leading-7 text-foreground">
+                <k.icon className={`mt-1 h-5 w-5 shrink-0 ${k.colour}`} strokeWidth={2.3} />{ins.text}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+
+      {progress.drillPlan?.length > 0 && (
+        <section className="mb-12">
+          <div className="tramline mb-5" />
+          <h2 className="display-title text-[26px] text-foreground">What to train next</h2>
+          <ol className="mt-6 grid gap-x-14 gap-y-9 md:grid-cols-2">
+            {progress.drillPlan.map((d) => (
+              <li key={d.metric} className="flex gap-4">
+                <span className="numbers flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand text-base text-brand-foreground">{d.rank}</span>
+                <div>
+                  <h3 className="text-xl font-bold leading-8 text-foreground">{d.title}</h3>
+                  <p className="mt-1 text-base leading-7 text-foreground/85">{d.protocol}</p>
+                  <p className="mt-1.5 text-sm text-muted-foreground">Why: {d.why.charAt(0).toLowerCase() + d.why.slice(1)}</p>
+                </div>
+              </li>
             ))}
+          </ol>
+        </section>
+      )}
+
+      {n >= 2 ? (
+        <section className="mb-12">
+          <div className="tramline mb-5" />
+          <h2 className="display-title mb-6 text-[26px] text-foreground">Match by match</h2>
+          <div className="grid gap-5 md:grid-cols-2">
+            <Trend title="Rallies won" text="Share of the rallies with a winner" unit="%" data={data} field="won" />
+            <Trend title="Metres in an average rally" text="Long rallies make this go up too" unit="m" data={data} field="perRally" />
+            <Trend title="Usual speed" text="While moving" unit="km/h" data={data} field="avg" />
+            <Trend title="Fastest move" text="The best moment of each match" unit="km/h" data={data} field="top" />
+            <Trend title="Time at the net" text="Share of the rally time in the front 2 m" unit="%" data={data} field="net" />
           </div>
-        </>
+        </section>
+      ) : n === 1 && (
+        <p className="mb-12 max-w-xl text-[17px] leading-7 text-muted-foreground">One match is measured. From the second one on, you see here what changes.</p>
+      )}
+
+      {player.matches?.length > 0 && (
+        <section>
+          <div className="tramline mb-5" />
+          <h2 className="display-title mb-6 text-[26px] text-foreground">Matches</h2>
+          <div className="grid gap-x-6 gap-y-9 sm:grid-cols-2 lg:grid-cols-3">
+            {player.matches.map((m) => <MatchCard key={m.id} match={{ ...m, player: { name: progress.player.name } }} showPlayer={m.analysisSubject === 'other'} />)}
+          </div>
+        </section>
       )}
     </>
   );

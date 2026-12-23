@@ -1,37 +1,29 @@
-import { Navigate, Outlet } from 'react-router-dom';
-import Sidebar from './Sidebar.jsx';
+import { useEffect, useRef } from 'react';
+import { Navigate, Outlet, useLocation } from 'react-router-dom';
+import Sidebar, { BottomBar, TopBar } from './Sidebar.jsx';
+import { Loading } from '../shared.jsx';
 import { useAccount } from '../../lib/account.jsx';
-import { ThemeToggle } from '../theme/ThemeToggle.jsx';
 
 export default function AppShell() {
   const { account } = useAccount();
+  const { pathname } = useLocation();
+  const scroller = useRef(null);
+  useEffect(() => { scroller.current?.scrollTo(0, 0); }, [pathname]);
 
-  if (account === undefined) {
-    return (
-      <div className="flex h-screen items-center justify-center bg-background">
-        <span className="mono-label animate-pulse text-muted-foreground">Loading NetCord…</span>
-      </div>
-    );
-  }
+  if (account === undefined) return <div className="h-screen bg-background pt-[30vh]"><Loading /></div>;
   if (account === null) return <Navigate to="/onboarding" replace />;
 
   return (
-    <div className="flex h-screen w-screen overflow-hidden bg-background text-foreground">
+    <div data-shell className="flex h-dvh w-screen overflow-hidden bg-background text-foreground">
       <Sidebar />
-      <main className="relative flex flex-1 flex-col overflow-hidden bg-surface">
-        <header className="flex h-14 shrink-0 items-center justify-between px-5 lg:px-6">
-          <div className="min-w-0">
-            <div className="mono-label truncate text-muted-foreground">
-              {account?.type === 'academy' ? 'Academy workspace' : 'Individual workspace'}
-            </div>
-          </div>
-          <ThemeToggle />
-        </header>
-        <div className="flex-1 overflow-y-auto">
-          <div className="mx-auto max-w-6xl px-5 pb-10 pt-4 sm:px-6 lg:px-8">
+      <main className="relative flex min-w-0 flex-1 flex-col overflow-hidden bg-surface">
+        <TopBar />
+        <div ref={scroller} data-scroll className="flex-1 overflow-y-auto">
+          <div className="mx-auto max-w-[1180px] px-5 pb-28 pt-6 sm:px-8 lg:px-12 lg:pb-20 lg:pt-12 print:max-w-none print:p-0">
             <Outlet />
           </div>
         </div>
+        <BottomBar />
       </main>
     </div>
   );

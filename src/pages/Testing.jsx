@@ -25,7 +25,7 @@ import {
 import { Badge } from '../components/ui/badge.jsx';
 import { Button } from '../components/ui/button.jsx';
 import CalibrationCanvas from '../components/CalibrationCanvas.jsx';
-import { PageHeader, StatusBadge } from '../components/shared.jsx';
+import { PageHeader, StatusLine } from '../components/shared.jsx';
 import {
   createTestingWorkspace,
   getMatch,
@@ -610,7 +610,7 @@ export default function Testing() {
           </select>
         </label>
         <div className="flex items-center gap-2 lg:pb-1">
-          {match && <StatusBadge status={match.status} pct={match.progressPct} />}
+          {match && <StatusLine match={match} />}
           {match?.player && <Badge variant="outline">{match.player.name}</Badge>}
         </div>
         <Button onClick={createWorkspace} disabled={!selectedId || creating}>

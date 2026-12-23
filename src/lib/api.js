@@ -117,17 +117,47 @@ export const listMatches = (playerId) =>
 
 export const getMatch = (id) => apiFetch(`/api/matches/${id}`);
 
-export const uploadMatch = ({ file, title, playerId, playerSide, analysisSubject, focusLabel, quickTest }) => {
+// One picture of the video, as an address the page can show.
+export async function getFrame(id) {
+  const res = await fetch(`/api/matches/${id}/frame`, { headers: await authHeaders() });
+  if (!res.ok) throw new Error('The picture from the video could not be loaded.');
+  return URL.createObjectURL(await res.blob());
+}
+
+// Sends the video. `onProgress` gets the share that has arrived (0-1); fetch
+// cannot tell, so this one uses XMLHttpRequest. Returns { promise, cancel }.
+export function uploadMatch({ file, title, playerId, playerSide, analysisSubject, focusLabel, quickTest }, onProgress) {
   const form = new FormData();
-  form.append('video', file);
+  // the text fields first: the server can then refuse before the whole video is there
   form.append('playerId', playerId);
   if (title) form.append('title', title);
   if (playerSide) form.append('playerSide', playerSide);
   if (analysisSubject) form.append('analysisSubject', analysisSubject);
   if (focusLabel) form.append('focusLabel', focusLabel);
   if (quickTest) form.append('maxFrames', '300');
-  return apiFetch('/api/matches', { method: 'POST', body: form });
-};
+  form.append('video', file);
+
+  const xhr = new XMLHttpRequest();
+  const promise = (async () => {
+    const headers = await authHeaders();
+    return new Promise((resolve, reject) => {
+      xhr.open('POST', '/api/matches');
+      Object.entries(headers).forEach(([k, v]) => xhr.setRequestHeader(k, v));
+      xhr.upload.onprogress = (e) => e.lengthComputable && onProgress?.(e.loaded / e.total);
+      xhr.onload = () => {
+        let body = null;
+        try { body = JSON.parse(xhr.responseText); } catch { /* an answer without text */ }
+        if (xhr.status === 401) sendToLogin();
+        if (xhr.status >= 200 && xhr.status < 300) resolve(body);
+        else reject(new Error(normalizeError(body, xhr.status === 413 ? 'This video is too large.' : 'The video could not be sent. Please try again.')));
+      };
+      xhr.onerror = () => reject(new Error('The connection was lost while sending the video. Please try again.'));
+      xhr.onabort = () => reject(Object.assign(new Error('Stopped.'), { stopped: true }));
+      xhr.send(form);
+    });
+  })();
+  return { promise, cancel: () => xhr.abort() };
+}
 
 export const saveCalibration = (matchId, corners) =>
   apiFetch(`/api/matches/${matchId}/calibration`, {

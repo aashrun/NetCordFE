@@ -4,7 +4,6 @@ import { Card, CardContent, CardHeader, CardTitle } from './ui/card.jsx';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs.jsx';
 import { Badge } from './ui/badge.jsx';
 
-const PLAYER_DOT = { near: '#c6f432', far: '#ff6a48' };
 const pct = (v) => (v == null ? '—' : `${Math.round(v * 100)}%`);
 const confVariant = (c) => (c === 'high' ? 'brand' : c === 'medium' ? 'muted' : 'outline');
 const sevVariant = (s) => (s === 'high' ? 'danger' : s === 'medium' ? 'warning' : 'muted');
@@ -102,12 +101,12 @@ function GamePlan({ plan, opponentName }) {
   );
 }
 
-function StyleCard({ player, name }) {
+function StyleCard({ player, name, colour }) {
   const st = player?.style;
   return (
     <Card>
       <CardHeader className="pb-2">
-        <SectionTitle icon={Compass} extra={<span className="h-2.5 w-2.5 rounded-sm" style={{ background: PLAYER_DOT[player?.side] }} />}>
+        <SectionTitle icon={Compass} extra={<span className={`h-3 w-3 rounded-full ${colour === 'them' ? 'bg-them' : 'bg-you'}`} />}>
           {name}: game style
         </SectionTitle>
       </CardHeader>
@@ -131,7 +130,7 @@ function StyleCard({ player, name }) {
                   <div className="relative h-2 flex-1 overflow-hidden rounded-full bg-muted">
                     <div className="absolute left-1/2 top-0 h-full w-px bg-border" />
                     <div
-                      className={`absolute top-0 h-full ${v >= 0 ? 'bg-brand' : 'bg-coral'}`}
+                      className={`absolute top-0 h-full ${v >= 0 ? 'bg-you' : 'bg-muted-foreground'}`}
                       style={v >= 0 ? { left: '50%', width: `${Math.min(v, 1.5) / 1.5 * 50}%` } : { right: '50%', width: `${Math.min(-v, 1.5) / 1.5 * 50}%` }}
                     />
                   </div>
@@ -245,7 +244,7 @@ function PredictionCard({ player, name }) {
   );
 }
 
-function CourtBase({ movement, side, reference }) {
+function CourtBase({ movement, side, reference, colour }) {
   // Own half, net at the top. x: -3.05..3.05 m, depth 0..6.7 m.
   const W = 220;
   const H = 240;
@@ -265,12 +264,12 @@ function CourtBase({ movement, side, reference }) {
       {ref?.baseDepth != null && (
         <circle cx={sx(ref.baseLateral || 0)} cy={sy(ref.baseDepth)} r="7" fill="none" stroke="hsl(var(--muted-foreground))" strokeDasharray="2 2" />
       )}
-      {base && <circle cx={sx(base.lateralM)} cy={sy(base.depthFromNetM)} r="7" fill={PLAYER_DOT[side]} />}
+      {base && <circle cx={sx(base.lateralM)} cy={sy(base.depthFromNetM)} r="7" fill={`hsl(var(--${colour}))`} />}
     </svg>
   );
 }
 
-function MovementCard({ player, name, reference }) {
+function MovementCard({ player, name, reference, colour }) {
   const mv = player?.movement;
   const fw = player?.footwork;
   const side = player?.side;
@@ -288,7 +287,7 @@ function MovementCard({ player, name, reference }) {
         ) : (
           <div className="flex flex-col gap-4 md:flex-row">
             <div className="flex flex-col items-center gap-1">
-              <CourtBase movement={mv} side={side} reference={reference} />
+              <CourtBase movement={mv} side={side} reference={reference} colour={colour} />
               <span className="mono-label text-muted-foreground">ready position (filled) vs pros (dashed)</span>
             </div>
             <div className="grid flex-1 grid-cols-2 gap-2 self-start">
@@ -389,7 +388,7 @@ function TechniqueCard({ player, name, reference }) {
   );
 }
 
-export default function BrainPanel({ match }) {
+export default function BrainPanel({ match, trusted = true, names }) {
   const [brain, setBrain] = useState(null);
   const url = match.artifacts?.brain;
   useEffect(() => {
@@ -399,48 +398,45 @@ export default function BrainPanel({ match }) {
 
   const focusSide = match.playerSide || 'near';
   const oppSide = focusSide === 'near' ? 'far' : 'near';
-  const focusName = match.analysisSubject === 'other' ? match.focusLabel || 'Focus player' : 'You';
-  const oppName = match.opponentName || 'Opponent';
+  const focusName = names?.you || 'You';
+  const oppName = names?.them || 'Opponent';
   const focus = brain.players[focusSide];
   const opp = brain.players[oppSide];
   const ref = brain.proReference || {};
 
+  const movement = (
+    <div className="grid gap-4 lg:grid-cols-2">
+      <MovementCard player={focus} name={focusName} reference={ref} colour="you" />
+      <MovementCard player={opp} name={oppName} reference={ref} colour="them" />
+    </div>
+  );
+  if (!trusted) return movement;
+
   return (
-    <Card className="mt-4 overflow-hidden">
-      <Tabs defaultValue="plan">
-        <TabsList className="w-full flex-wrap justify-start gap-1 rounded-none border-b border-border bg-transparent px-3 py-1 h-auto">
-          <TabsTrigger value="plan" className="mono-label">Game plan & scouting</TabsTrigger>
-          <TabsTrigger value="patterns" className="mono-label">Patterns & prediction</TabsTrigger>
-          <TabsTrigger value="movement" className="mono-label">Movement & footwork</TabsTrigger>
-          <TabsTrigger value="technique" className="mono-label">Technique</TabsTrigger>
-        </TabsList>
-        <div className="p-4">
-          <TabsContent value="plan" className="m-0 grid gap-4 lg:grid-cols-2">
-            <GamePlan plan={brain.gamePlan?.[focusSide]} opponentName={oppName} />
-            <StyleCard player={opp} name={oppName} />
-            <PredictionCard player={opp} name={oppName} />
-            <PatternsCard player={opp} name={oppName} />
-          </TabsContent>
-          <TabsContent value="patterns" className="m-0 grid gap-4 lg:grid-cols-2">
-            <StyleCard player={focus} name={focusName} />
-            <PredictionCard player={focus} name={focusName === 'You' ? 'you' : focusName} />
-            <div className="lg:col-span-2">
-              <PatternsCard player={focus} name={focusName} />
-            </div>
-          </TabsContent>
-          <TabsContent value="movement" className="m-0 grid gap-4 lg:grid-cols-2">
-            <MovementCard player={focus} name={focusName} reference={ref} />
-            <MovementCard player={opp} name={oppName} reference={ref} />
-          </TabsContent>
-          <TabsContent value="technique" className="m-0 grid gap-4 lg:grid-cols-2">
-            <TechniqueCard player={focus} name={focusName} reference={ref} />
-            <TechniqueCard player={opp} name={oppName} reference={ref} />
-          </TabsContent>
-          <p className="mt-4 text-xs text-muted-foreground">
-            {(brain.quality?.caveats || []).join(' ')}
-          </p>
-        </div>
-      </Tabs>
-    </Card>
+    <Tabs defaultValue="plan">
+      <TabsList className="mb-4 h-auto w-full flex-wrap justify-start gap-1 rounded-none border-b border-border bg-transparent px-0 py-1">
+        <TabsTrigger value="plan">Game plan</TabsTrigger>
+        <TabsTrigger value="patterns">Habits</TabsTrigger>
+        <TabsTrigger value="movement">Movement</TabsTrigger>
+        <TabsTrigger value="technique">Technique</TabsTrigger>
+      </TabsList>
+      <TabsContent value="plan" className="m-0 grid gap-4 lg:grid-cols-2">
+        <GamePlan plan={brain.gamePlan?.[focusSide]} opponentName={oppName} />
+        <StyleCard player={opp} name={oppName} colour="them" />
+        <PredictionCard player={opp} name={oppName === 'Opponent' ? 'the opponent' : oppName} />
+        <PatternsCard player={opp} name={oppName} />
+      </TabsContent>
+      <TabsContent value="patterns" className="m-0 grid gap-4 lg:grid-cols-2">
+        <StyleCard player={focus} name={focusName} colour="you" />
+        <PredictionCard player={focus} name={focusName === 'You' ? 'you' : focusName} />
+        <div className="lg:col-span-2"><PatternsCard player={focus} name={focusName} /></div>
+      </TabsContent>
+      <TabsContent value="movement" className="m-0">{movement}</TabsContent>
+      <TabsContent value="technique" className="m-0 grid gap-4 lg:grid-cols-2">
+        <TechniqueCard player={focus} name={focusName} reference={ref} />
+        <TechniqueCard player={opp} name={oppName} reference={ref} />
+      </TabsContent>
+      <p className="mt-4 text-sm text-muted-foreground">{(brain.quality?.caveats || []).join(' ')}</p>
+    </Tabs>
   );
 }
