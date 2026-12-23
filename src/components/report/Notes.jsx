@@ -10,8 +10,9 @@ export default function Notes({ report, names }) {
     return (
       <Section title="What stood out">
         <p className="max-w-xl text-[17px] leading-7 text-foreground">
-          Nothing unusual. {self ? 'You' : names.you} and the opponent moved about the same, and {self ? 'you' : names.you} used the whole court.
-          {report.score.open > 0 && ' Tell us who won the rallies and we can look at which ones are won and lost.'}
+          {report.enough === false
+            ? `This video is too short to say how ${self ? 'you play' : `${names.you} plays`}. Film a whole game and you find it here.`
+            : `Nothing unusual. ${self ? 'You' : names.you} and the opponent moved about the same, and ${self ? 'you' : names.you} used the whole court.${report.score.open > 0 ? ' Tell us who won the rallies and we can look at which ones are won and lost.' : ''}`}
         </p>
       </Section>
     );

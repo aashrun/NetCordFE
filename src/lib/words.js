@@ -16,8 +16,8 @@ export const isBusy = (match) => Boolean(STATUS[match?.status]?.busy);
 // What happens to a video, in the order it happens.
 export const READING_STEPS = [
   { key: 'court', title: 'Finding the court', text: 'Every painted line helps us work out where the camera stood.' },
-  { key: 'players', title: 'Following both players', text: 'Frame by frame, from the soles of their shoes. This takes the longest.' },
-  { key: 'shuttle', title: 'Following the shuttle', text: 'It is tiny and fast, so we look at every picture twice.' },
+  { key: 'players', title: 'Following both players', text: 'Frame by frame, down to the soles of their shoes.' },
+  { key: 'shuttle', title: 'Following the shuttle', text: 'It is tiny and fast. This takes the longest.' },
   { key: 'movement', title: 'Measuring the movement', text: 'From pixels to real metres on the court.' },
   { key: 'rallies', title: 'Finding the rallies', text: 'Where each one starts and ends.' },
   { key: 'report', title: 'Writing the report', text: 'In plain words.' },
@@ -26,7 +26,7 @@ export const READING_STEPS = [
 const STAGE_STEP = {
   starting: 0, court_detect: 0,
   perception: 1,
-  shuttle: 2, overlay: 2, transcode: 2, proxy: 2,
+  shuttle: 2, proxy: 2,
   calibrate: 3, view: 3, drift: 3, mapping: 3, stats: 3,
   rallies: 4, points: 4,
   brain: 5, plots: 5, done: 5,

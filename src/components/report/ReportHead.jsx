@@ -62,7 +62,7 @@ export default function ReportHead({ match, report, names }) {
             </Fact>
           )}
           {f.ranM != null && (
-            <Fact label={f.inRallies ? 'Metres run in rallies' : 'Metres run'} value={f.ranM} unit="m" note={f.perRallyM ? `${f.perRallyM} m in an average rally` : null}>
+            <Fact label={f.inRallies ? 'Metres run in rallies' : 'Metres run'} value={f.ranM} unit="m" note={f.perRallyM && f.rallies > 1 ? `${f.perRallyM} m in an average rally` : null}>
               {f.theyRanM != null && <Versus you={f.ranM} them={f.theyRanM} unit="m" names={names} />}
             </Fact>
           )}
@@ -73,8 +73,10 @@ export default function ReportHead({ match, report, names }) {
           )}
           {f.rallies > 0 && (
             <Fact
-              label="Rallies" value={f.rallies}
-              note={[f.averageShots && `${f.averageShots} shots on average`, f.longestSec && `the longest took ${plural(Math.round(f.longestSec), 'second')}`].filter(Boolean).join(', ')}
+              label={f.rallies === 1 ? 'Rally' : 'Rallies'} value={f.rallies}
+              note={f.rallies === 1
+                ? `${plural(f.mostShots, 'shot')} in ${plural(Math.round(f.longestSec), 'second')}`
+                : [f.averageShots && `${f.averageShots} shots on average`, f.longestSec && `the longest took ${plural(Math.round(f.longestSec), 'second')}`].filter(Boolean).join(', ')}
             />
           )}
           {play && (

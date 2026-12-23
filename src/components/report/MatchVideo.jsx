@@ -1,13 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Check, Play, RotateCcw, X } from 'lucide-react';
+import { Check, Maximize, Minimize, Play, RotateCcw, X } from 'lucide-react';
 import { Button } from '../ui/button.jsx';
 import { Switch } from '../ui/switch.jsx';
 import { cn } from '../../lib/utils.js';
 import { clock, plural } from '../../lib/words.js';
 import { correctRallyWinner } from '../../lib/api.js';
+import LiveDrawing, { COURT_FOUND } from './LiveDrawing.jsx';
 
 const LEAD = 0.8;        // s shown before a rally starts and after it ends
 const LOOK_BACK = 3.5;   // s: the end of a rally is enough to see who won it
+const ON_VIDEO = { you: '#c6f432', them: '#4f9dff' };   // the same in light and dark: a video is neither
 
 // Every rally on one line, as long as it lasted and as tall as it had shots.
 function Timeline({ rallies, duration, now, current, onPick, names }) {
@@ -108,7 +110,9 @@ const FILTERS = [
 
 export default function MatchVideo({ match, report, names, onReport }) {
   const video = useRef(null);
+  const box = useRef(null);
   const [plain, setPlain] = useState(false);
+  const [full, setFull] = useState(false);
   const [now, setNow] = useState(0);
   const [onlyRallies, setOnlyRallies] = useState(false);
   const [filter, setFilter] = useState('all');
@@ -119,7 +123,10 @@ export default function MatchVideo({ match, report, names, onReport }) {
   const resume = useRef(null);
 
   const a = match.artifacts || {};
-  const src = plain ? a.sourceVideo || a.overlayVideo : a.overlayVideo || a.sourceVideo;
+  // Matches from before live.json have the drawing burned into a second video.
+  const src = a.live || plain ? a.sourceVideo || a.overlayVideo : a.overlayVideo || a.sourceVideo;
+  const canDraw = a.live ? a.sourceVideo : a.overlayVideo && a.sourceVideo;
+  const mine = match.playerSide === 'far' ? 'far' : 'near';
   const rallies = useMemo(() => report?.rallies || [], [report]);
   const duration = Math.max(match.meta?.duration_sec || 0, rallies.at(-1)?.endSec || 0, 1);
   const current = rallies.find((r) => now >= r.startSec - LEAD && now <= r.endSec + 0.4) || null;
@@ -140,12 +147,21 @@ export default function MatchVideo({ match, report, names, onReport }) {
     video.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   };
 
-  // Changing between the two versions of the video keeps the place.
-  const switchVideo = (toPlain) => {
+  // Changing between two versions of the video keeps the place.
+  const showDrawing = (on) => {
     const v = video.current;
-    resume.current = v ? { at: v.currentTime, playing: !v.paused } : null;
-    setPlain(toPlain);
+    resume.current = v && !a.live ? { at: v.currentTime, playing: !v.paused } : null;
+    setPlain(!on);
   };
+
+  // The whole box goes full screen, with the drawing and the questions; the
+  // browser's own button would take the bare video. (iPhones only offer that.)
+  const canFill = Boolean(document.fullscreenEnabled);
+  useEffect(() => {
+    const changed = () => setFull(document.fullscreenElement === box.current);
+    document.addEventListener('fullscreenchange', changed);
+    return () => document.removeEventListener('fullscreenchange', changed);
+  }, []);
 
   const onTime = () => {
     const v = video.current;
@@ -178,7 +194,7 @@ export default function MatchVideo({ match, report, names, onReport }) {
   const say = async (rally, who) => {
     setSaving(true);
     setError(null);
-    const side = who && (who === 'you' ? match.playerSide || 'near' : match.playerSide === 'far' ? 'near' : 'far');
+    const side = who && (who === 'you' ? mine : mine === 'far' ? 'near' : 'far');
     try {
       const res = await correctRallyWinner(match.id, rally.id, side);
       onReport(res.report);
@@ -215,15 +231,16 @@ export default function MatchVideo({ match, report, names, onReport }) {
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px] print:hidden">
       <div className="min-w-0">
-        <div className="relative overflow-hidden rounded-xl bg-black">
+        <div ref={box} className={cn('group/video relative overflow-hidden bg-black', full ? 'flex h-full w-full items-center' : 'rounded-xl')}>
           <video
             ref={video}
             src={src}
             controls={!asked}
+            controlsList={canFill ? 'nofullscreen' : undefined}
             playsInline
             preload="metadata"
-            poster={a.thumb || undefined}
-            className="block max-h-[72vh] w-full object-contain"
+            poster={a.live ? undefined : a.thumb || undefined}
+            className={cn('block w-full object-contain', full ? 'h-full' : 'max-h-[72vh]')}
             onTimeUpdate={onTime}
             onLoadedMetadata={() => {
               const r = resume.current;
@@ -233,6 +250,22 @@ export default function MatchVideo({ match, report, names, onReport }) {
               if (r.playing) video.current.play().catch(() => {});
             }}
           />
+          {a.live && !plain && (
+            <LiveDrawing
+              video={video} url={a.live}
+              near={{ colour: ON_VIDEO[mine === 'near' ? 'you' : 'them'], name: mine === 'near' ? names.you : names.them }}
+              far={{ colour: ON_VIDEO[mine === 'far' ? 'you' : 'them'], name: mine === 'far' ? names.you : names.them }}
+            />
+          )}
+          {canFill && (
+            <button
+              type="button" aria-label={full ? 'Leave full screen' : 'Full screen'}
+              onClick={() => (full ? document.exitFullscreen() : box.current.requestFullscreen())}
+              className="absolute right-3 top-3 flex h-10 w-10 items-center justify-center rounded-full bg-black/55 text-white transition-opacity hover:bg-black/80 focus-visible:opacity-100 group-hover/video:opacity-100 lg:opacity-0"
+            >
+              {full ? <Minimize className="h-5 w-5" /> : <Maximize className="h-5 w-5" />}
+            </button>
+          )}
           {asked && (
             <div className={cn(
               'absolute inset-x-0 bottom-0 flex flex-col gap-3 bg-gradient-to-t from-black/90 via-black/70 to-transparent p-4 pt-14 text-white transition-opacity sm:p-6 sm:pt-20',
@@ -270,11 +303,17 @@ export default function MatchVideo({ match, report, names, onReport }) {
               Play only the rallies
             </label>
           )}
-          {a.overlayVideo && a.sourceVideo && (
+          {canDraw && (
             <label className="flex cursor-pointer items-center gap-2.5 font-medium text-foreground">
-              <Switch checked={!plain} onCheckedChange={(on) => switchVideo(!on)} aria-label="Show what NetCord sees" />
+              <Switch checked={!plain} onCheckedChange={showDrawing} aria-label="Show what NetCord sees" />
               Show what NetCord sees
             </label>
+          )}
+          {a.live && !plain && (
+            <span className="flex items-center gap-4 text-[13px] text-muted-foreground">
+              <span className="flex items-center gap-1.5"><span className="h-0.5 w-4 rounded-full" style={{ background: COURT_FOUND }} /> the court we found</span>
+              <span className="flex items-center gap-1.5"><span className="h-3 w-3 rounded-full border-2 border-foreground" /> the shuttle</span>
+            </span>
           )}
         </div>
       </div>
