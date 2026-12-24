@@ -8,8 +8,8 @@ const LEFT = 30;
 const COLOUR = { you: 'hsl(var(--you))', them: 'hsl(var(--them))' };
 
 // The score of one game, point by point: a line for each player that goes up when they win one.
-// Tap a point to see what happened.
-export default function ScoreLine({ game, names, active, onPick, height = 250, first = true }) {
+// Tap a point to see what happened. to: how many points win a game.
+export default function ScoreLine({ game, to, names, active, onPick, height = 250, first = true }) {
   const box = useRef(null);
   const width = useWidth(box);
   const [over, setOver] = useState(null);
@@ -19,13 +19,13 @@ export default function ScoreLine({ game, names, active, onPick, height = 250, f
   const right = Math.min(120, 26 + 9 * Math.max(names.youShort.length, names.themShort.length) + 22);
   const from = points[0].before;
   const low = Math.max(0, Math.min(...from) - (Math.min(...from) ? 1 : 0));
-  const high = Math.max(21, game.you, game.them);
+  const high = Math.max(to, game.you, game.them);
   const x = (i) => LEFT + (i / points.length) * (width - LEFT - right);
   const y = (v) => TOP + ((high - v) / (high - low)) * (height - TOP - BOTTOM);
   const line = (k) => points.reduce((d, p, i) => `${d}H${x(i + 1)}${p.after[k] !== p.before[k] ? `V${y(p.after[k])}` : ''}`, `M${x(0)},${y(from[k])}`);
   const end = [game.you, game.them];
   const near = Math.abs(y(end[0]) - y(end[1])) < 18;                        // the two names at the end must not touch
-  const labelY = (k) => y(end[k]) + (near ? (end[k] >= end[1 - k] ? -7 : 11) : 5);
+  const labelY = (k) => Math.max(11, y(end[k]) + (near ? (end[k] >= end[1 - k] ? -7 : 11) : 5));
   const shown = over ?? points.findIndex((p) => p.id === active);
   const point = points[shown];
   const told = over == null ? null : point;                                // the words only while somebody points at it

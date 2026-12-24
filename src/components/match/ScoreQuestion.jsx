@@ -1,5 +1,6 @@
 import { Plus, X } from 'lucide-react';
 import ScoreFields from './ScoreFields.jsx';
+import Segments from './Segments.jsx';
 import { cn } from '../../lib/utils.js';
 
 const ANSWERS = [
@@ -8,26 +9,11 @@ const ANSWERS = [
   { zero: null, title: 'I do not know', text: 'We work it out from who serves, and from which side.' },
 ];
 
-function GamePick({ game, onChange }) {
-  return (
-    <div className="grid gap-1.5">
-      <span className="text-[13px] font-semibold text-muted-foreground">In game</span>
-      <div className="flex h-12 overflow-hidden rounded-lg border border-input" role="group" aria-label="In which game does the video start?">
-        {[1, 2, 3].map((n) => (
-          <button
-            key={n} type="button" aria-pressed={game === n} onClick={() => onChange(n)}
-            className={cn('numbers w-12 text-lg transition-colors', game === n ? 'bg-foreground text-background' : 'text-muted-foreground hover:bg-muted hover:text-foreground')}
-          >
-            {n}
-          </button>
-        ))}
-      </div>
-    </div>
-  );
-}
+const GAMES = [1, 2, 3].map((n) => ({ value: n, label: n }));
+const TO = [{ value: 21, label: 21 }, { value: 15, label: 15 }, { value: null, label: 'Not sure' }];
 
-// "Does the video start at 0-0?" and, if somebody remembers, how it ended. The same form before a
-// video is sent and later, to put a score right. value: lib/scoring.js
+// "Does the video start at 0-0?", what is played to, and, if somebody remembers, how it ended. The same
+// form before a video is sent and later, to put a score right. value: lib/scoring.js
 export default function ScoreQuestion({ value, onChange, names }) {
   const set = (change) => onChange({ ...value, ...change });
   const first = value.zero === false ? value.game : 1;                      // the game the first result is about
@@ -51,12 +37,18 @@ export default function ScoreQuestion({ value, onChange, names }) {
               {on && a.zero === false && (
                 <div className="rise flex flex-wrap items-end gap-x-8 gap-y-4 px-5 pb-5 pl-[60px]">
                   <ScoreFields value={value.start} onChange={(start) => set({ start })} names={names} label="The score when the video starts" autoFocus />
-                  <GamePick game={value.game} onChange={(game) => set({ game })} />
+                  <Segments title="In game" label="In which game does the video start?" options={GAMES} value={value.game} onChange={(game) => set({ game })} />
                 </div>
               )}
             </div>
           );
         })}
+      </div>
+
+      <div>
+        <p className="text-lg font-bold text-foreground">How many points win a game?</p>
+        <p className="mt-1 mb-4 max-w-xl text-[15px] leading-6 text-muted-foreground">Tournaments in India play to 15 since July 2026. If you are not sure, we find it out.</p>
+        <Segments label="How many points win a game?" options={TO} value={value.to} onChange={(to) => set({ to })} />
       </div>
 
       <div>

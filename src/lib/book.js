@@ -57,9 +57,11 @@ export function bookFor(raw, match, names) {
   return {
     points,
     byId,
+    rules: raw.rules || { to: 21, sure: 1 },
     games: (raw.games || []).map((g) => {
       const [you, them] = pair([g.near, g.far]);
-      return { ...g, you, them, from: pair(g.from), winner: who(g.winner), points: points.filter((p) => p.game === g.game) };
+      const others = (g.others || []).map((o) => pair([o.near, o.far]));                    // how it may have ended too
+      return { ...g, you, them, others, from: pair(g.from), winner: who(g.winner), points: points.filter((p) => p.game === g.game) };
     }),
     start: raw.start ? { score: pair([raw.start.near, raw.start.far]), sure: raw.start.sure, game: raw.start.game } : null,
     players: { you: player(side), them: player(other) },

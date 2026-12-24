@@ -6,9 +6,10 @@ import { cn } from '../../lib/utils.js';
 
 const FEW = 4;               // rallies a kind of point needs before it is shown
 const LABEL = {
-  start: 'Start of a game, up to 7', middle: 'Middle of a game, 8 to 14', end: 'End of a game, from 15', ahead: 'Leading by 2 or more', behind: 'Trailing by 2 or more',
-  long: 'Long rallies, 10 strokes and more', short: 'Short rallies, up to 4 strokes', tired: 'Right after a long rally', serving: 'Serving',
+  ahead: 'Leading by 2 or more', behind: 'Trailing by 2 or more', long: 'Long rallies, 10 strokes and more', short: 'Short rallies, up to 4 strokes', tired: 'Right after a long rally', serving: 'Serving',
 };
+// "at the end of a game (from 15 on)" -> "End of a game (from 15 on)"
+const labelOf = (kind) => LABEL[kind.key] || kind.words.replace(/^(at|in) the ./, (t) => t.at(-1).toUpperCase());
 const MEASURE = {
   feet: { button: 'On the feet', show: (v) => `${v.toFixed(2)} m/s`, more: 'faster', less: 'slower', what: 'Metres per second, from the return of the serve on.' },
   early: { button: 'At the shuttle', show: (v) => `${Math.round(v * 100)}%`, say: (v) => `after ${Math.round(v * 100)}% of its flight`, more: 'later', less: 'earlier', what: 'How much of the flight of the shuttle had passed when it was hit. The less, the earlier.' },
@@ -30,7 +31,7 @@ function Kind({ kind, mean, widest, measure, colour, stands }) {
   return (
     <li className="grid grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)_74px] items-center gap-3 border-b border-border/70 py-2.5 last:border-b-0 print:py-1">
       <span className={cn('text-[15px] leading-5 print:text-[11px] print:leading-4', stands ? 'font-bold text-foreground' : 'text-foreground/85')}>
-        {LABEL[kind.key] || kind.words} <span className="font-medium text-muted-foreground">· {kind.n}</span>
+        {labelOf(kind)} <span className="font-medium text-muted-foreground">· {kind.n}</span>
       </span>
       <span className="relative h-4" aria-hidden="true">
         <span className="absolute inset-y-[-6px] left-1/2 w-px bg-foreground/30" />
