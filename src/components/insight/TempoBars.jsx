@@ -23,6 +23,11 @@ export default function TempoBars({ book, rows, measure, mean, show, who, names,
   const one = list[said];
   // a label under a bar now and then, never closer than 46 px
   const every = Math.max(1, Math.ceil(46 / step));
+  const under = (i) => {
+    const x = i * step + step / 2;
+    if (!i) return { x: 0, textAnchor: 'start' };
+    return x + 18 > width ? { x: width, textAnchor: 'end' } : { x, textAnchor: 'middle' };
+  };
   return (
     <div ref={box} className="min-w-0">
       <svg width={width} height={HIGH} viewBox={`0 0 ${width} ${HIGH}`} className="block h-auto max-w-full" role="img" aria-label={`${names[who]}, point by point: ${list.map((r) => (r.v == null ? '-' : show(r.v))).join(', ')}`} onPointerLeave={() => setOver(null)}>
@@ -30,7 +35,7 @@ export default function TempoBars({ book, rows, measure, mean, show, who, names,
           <g key={p.id} className="cursor-pointer" onClick={() => onPick(p)} onPointerEnter={() => setOver(i)}>
             <rect x={i * step} y={0} width={step} height={HIGH - BOTTOM} fill={i === said ? 'hsl(var(--foreground) / 0.07)' : 'transparent'} />
             {v != null && <rect x={i * step + gap / 2} y={y(v)} width={Math.max(1, step - gap)} height={HIGH - BOTTOM - y(v)} rx={Math.min(3, step / 4)} fill={COLOUR[who]} opacity={p.winner === who ? 1 : 0.38} />}
-            {i % every === 0 && <text x={i ? i * step + step / 2 : 0} y={HIGH - 6} textAnchor={i ? 'middle' : 'start'} fontSize="11" fill="hsl(var(--muted-foreground))" className="tabular-nums">{scoreOf(p.before)}</text>}
+            {i % every === 0 && <text {...under(i)} y={HIGH - 6} fontSize="11" fill="hsl(var(--muted-foreground))" className="tabular-nums">{scoreOf(p.before)}</text>}
           </g>
         ))}
         <line x1="0" x2={width} y1={y(mean)} y2={y(mean)} stroke="hsl(var(--foreground))" strokeDasharray="3 4" strokeOpacity="0.55" />

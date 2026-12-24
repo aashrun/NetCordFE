@@ -41,9 +41,9 @@ function Row({ label, level, text }) {
 
 // The score and what happened, held against matches in which that is known.
 function scoreRow(book) {
-  const { server, serves } = book.fits;
+  const { serves, server, both = server } = book.fits; // both: who serves and from which side
   const sure = book.games.length > 0 && book.games.every((g) => g.sure >= 0.8);
-  return { level: sure ? 'high' : 'low', text: sure ? `the serves fit it ${server === serves ? `all ${serves} times` : `${server} of ${serves} times`}` : 'other scores fit the serves, too. Tell us how it ended, then we know' };
+  return { level: sure ? 'high' : 'low', text: sure ? `the serves fit it ${both === serves ? `all ${serves} times` : `${both} of ${serves} times`}` : 'other scores fit the serves, too. Tell us how it ended, then we know' };
 }
 
 export default function HowSure({ match, report, book, names }) {

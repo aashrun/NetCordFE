@@ -11,11 +11,11 @@ import { cn } from '../../lib/utils.js';
 const SURE = 0.8; // the same limit as in the backend (Helpers/report/scoreLine.js)
 
 function how(book, match) {
-  const { server, serves } = book.fits;
+  const { serves, server, both = server } = book.fits; // both: who serves and from which side
   const parts = [];
   if (book.rules.sure >= SURE) parts.push(`Games to ${book.rules.to}.`);
   parts.push(saidAnything(match.scoring) ? 'With what you told us.' : 'Worked out from who serves, and from which side.');
-  if (serves) parts.push(`It fits ${server === serves ? 'all' : `${server} of`} ${serves} serves we saw.`);
+  if (serves) parts.push(`It fits ${both === serves ? 'all' : `${both} of the`} ${serves} serves we saw.`);
   if (book.start?.sure < SURE && book.start.score.some(Boolean)) parts.push(`The video starts in the middle of a game, most likely at ${scoreOf(book.start.score)}, but other scores fit too.`);
   else {
     const open = book.games.filter((g) => g.over && g.sure < SURE).map((g) => g.game);
