@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { Search, X } from 'lucide-react';
-import { atScore, scoreOf, shortEnding } from '../../lib/book.js';
+import { atScore, opensGame, scoreOf, shortEnding } from '../../lib/book.js';
 import { cn } from '../../lib/utils.js';
 import { plural } from '../../lib/words.js';
 
@@ -89,7 +89,12 @@ export default function PointList({ book, names, active, onPick, className }) {
         </div>
       )}
       <ul ref={list} className="relative min-h-0 flex-1 overflow-y-auto border-t border-border/70 max-lg:max-h-[420px]">
-        {shown.map((p) => <Row key={p.id} point={p} names={names} active={p.id === active} onPick={onPick} row={p.id === active ? row : undefined} />)}
+        {shown.map((p, i) => (
+          <Fragment key={p.id}>
+            {opensGame(book, shown, i) && <li className={cn('border-b border-border/70 pb-2 text-[13px] font-bold text-foreground', i ? 'pt-6' : 'pt-3')}>Game {p.game}</li>}
+            <Row point={p} names={names} active={p.id === active} onPick={onPick} row={p.id === active ? row : undefined} />
+          </Fragment>
+        ))}
         {!shown.length && (
           <li className="px-1 py-6 text-[15px] leading-6 text-muted-foreground">
             {found ? 'No point in this video began at that score. Your points come first: 14–16 means you had 14.' : 'None.'}

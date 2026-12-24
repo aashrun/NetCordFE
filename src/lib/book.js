@@ -72,6 +72,9 @@ export function bookFor(raw, match, names) {
 
 export const scoreOf = ([you, them]) => `${you}–${them}`;
 
+// Is this the first one of its game in a list of points? Says nothing when there is only one game.
+export const opensGame = (book, points, i) => book.games.length > 1 && points[i].game > 0 && points[i].game !== points[i - 1]?.game;
+
 // The points that began at this score: "14-16", "14:16" or "14 16" as somebody types it.
 export function atScore(book, text) {
   const m = /^\s*(\d{1,2})\s*[-–:,. /]\s*(\d{1,2})\s*$/.exec(text || '');
