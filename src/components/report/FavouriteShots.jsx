@@ -12,7 +12,7 @@ function Column({ name, shots, colour, max }) {
           <li key={s.name}>
             <div className="flex items-baseline justify-between gap-4 text-[15px]">
               <span className="min-w-0 truncate">
-                <span className="font-semibold capitalize text-foreground">{s.name}</span>
+                <span className="inline-block font-semibold text-foreground first-letter:uppercase">{s.name}</span>
                 {STROKE_MEANING[s.name] && <span className="text-muted-foreground"> · {STROKE_MEANING[s.name]}</span>}
               </span>
               <span className="numbers text-foreground">{s.count}</span>
@@ -31,7 +31,7 @@ export default function FavouriteShots({ report, names }) {
   if (!trusted || (!you.length && !them.length)) return null;
   const max = Math.max(...[...you, ...them].map((s) => s.count));
   return (
-    <Section title="Favourite shots" sub="How often each one was played. About 7 in 10 of these names are right, so look at the big differences only.">
+    <Section title="Favourite shots" sub="How often each one was played. In three professional matches 86 of 100 strokes got the same name from us as from experts.">
       <div className="grid gap-x-14 gap-y-8 md:grid-cols-2 print:grid-cols-2">
         <Column name={names.you} shots={you} colour="bg-you" max={max} />
         <Column name={names.them} shots={them} colour="bg-them" max={max} />

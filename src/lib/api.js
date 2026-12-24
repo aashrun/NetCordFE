@@ -126,7 +126,7 @@ export async function getFrame(id) {
 
 // Sends the video. `onProgress` gets the share that has arrived (0-1); fetch
 // cannot tell, so this one uses XMLHttpRequest. Returns { promise, cancel }.
-export function uploadMatch({ file, title, playerId, playerSide, pickedAt, analysisSubject, focusLabel, quickTest }, onProgress) {
+export function uploadMatch({ file, title, playerId, playerSide, pickedAt, analysisSubject, focusLabel, quickTest, score }, onProgress) {
   const form = new FormData();
   // the text fields first: the server can then refuse before the whole video is there
   form.append('playerId', playerId);
@@ -136,6 +136,7 @@ export function uploadMatch({ file, title, playerId, playerSide, pickedAt, analy
   if (analysisSubject) form.append('analysisSubject', analysisSubject);
   if (focusLabel) form.append('focusLabel', focusLabel);
   if (quickTest) form.append('maxFrames', '300');
+  if (score) form.append('score', JSON.stringify(score));
   form.append('video', file);
 
   const xhr = new XMLHttpRequest();
@@ -169,14 +170,24 @@ export const saveCalibration = (matchId, corners) =>
 
 export const deleteMatch = (id) => apiFetch(`/api/matches/${id}`, { method: 'DELETE' });
 
-// Re-run the pipeline; autoCalibrate=true discards saved corners so the court is detected again.
-export const reprocessMatch = (id, autoCalibrate = true) =>
+// Read the video again. analyzeOnly: people and shuttle stay as they were found, only what is worked
+// out from them is done again; otherwise the court is looked for again, too.
+export const reprocessMatch = (id, { analyzeOnly = false } = {}) =>
   apiFetch(`/api/matches/${id}/reprocess`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ autoCalibrate }),
+    body: JSON.stringify({ analyzeOnly }),
   });
 
+// What somebody knows about the score (lib/scoring.js); only what is in it changes.
+export const tellScore = (matchId, score) =>
+  apiFetch(`/api/matches/${matchId}/score`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(score),
+  });
+
+// winner: 'near', 'far', 'none' (it was no point) or null (take back what was said)
 export const correctRallyWinner = (matchId, rallyId, winner) =>
   apiFetch(`/api/matches/${matchId}/rallies/${rallyId}/winner`, {
     method: 'POST',

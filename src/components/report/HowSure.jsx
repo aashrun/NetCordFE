@@ -17,9 +17,13 @@ const inWords = (a) => (a.length < 2 ? a.join('') : `${a.slice(0, -1).join(', ')
 // The camera report gives the typical error; half as much again covers most cases.
 const within = (v, step, least) => (v == null ? null : Math.max(least, Math.ceil((1.5 * v) / step) * step));
 
-function Row({ label, level, mine, theirs, unit }) {
+const offBy = (mine, theirs, unit) => {
+  if (mine == null) return 'could not be checked';
+  return theirs == null || mine === theirs ? `within about ${mine}${unit}` : `within about ${mine}${unit} for you, ${theirs}${unit} for the opponent`;
+};
+
+function Row({ label, level, text }) {
   const l = LEVEL[level] || LEVEL.low;
-  const text = mine == null ? 'could not be checked' : theirs == null || mine === theirs ? `within about ${mine}${unit}` : `within about ${mine}${unit} for you, ${theirs}${unit} for the opponent`;
   return (
     <div className="flex items-center gap-4 border-b border-border py-3.5 last:border-b-0 print:py-2">
       <span className="flex shrink-0 items-end gap-[3px]" role="img" aria-label={l.word}>
@@ -35,7 +39,14 @@ function Row({ label, level, mine, theirs, unit }) {
   );
 }
 
-export default function HowSure({ match, report, names }) {
+// The score and what happened, held against matches in which that is known.
+function scoreRow(book) {
+  const { server, serves } = book.fits;
+  const sure = book.games.length > 0 && book.games.every((g) => g.sure >= 0.8);
+  return { level: sure ? 'high' : 'low', text: sure ? `the serves fit it ${server === serves ? `all ${serves} times` : `${server} of ${serves} times`}` : 'other scores fit the serves, too. Tell us how it ended, then we know' };
+}
+
+export default function HowSure({ match, report, book, names }) {
   const view = match.court?.report;
   if (!view) return null;
   const { you: me, them: op } = report.expected;
@@ -75,9 +86,16 @@ export default function HowSure({ match, report, names }) {
         </div>
         <div className="keep-together">
           <div>
-            <Row label={self ? 'Where you stood' : 'Where the players stood'} level={view.trust?.places} mine={within(me.position_cm, 5, 10)} theirs={within(op.position_cm, 5, 10)} unit=" cm" />
-            <Row label={self ? 'How far you ran' : 'How far they ran'} level={view.trust?.distance} mine={within(me.distance_percent, 1, 5)} theirs={within(op.distance_percent, 1, 5)} unit="%" />
-            <Row label={self ? 'How fast you were' : 'How fast they were'} level={view.trust?.speed} mine={within(me.speed_percent, 1, 5)} theirs={within(op.speed_percent, 1, 5)} unit="%" />
+            {book?.points.length > 0 && (
+              <>
+                <Row label="The score" {...scoreRow(book)} />
+                <Row label="How a rally ended" level="medium" text="right in 5 of 6 rallies of matches where it is known" />
+                <Row label="The names of the strokes" level="medium" text="86 of 100 the same as from experts, in professional matches" />
+              </>
+            )}
+            <Row label={self ? 'Where you stood' : 'Where the players stood'} level={view.trust?.places} text={offBy(within(me.position_cm, 5, 10), within(op.position_cm, 5, 10), ' cm')} />
+            <Row label={self ? 'How far you ran' : 'How far they ran'} level={view.trust?.distance} text={offBy(within(me.distance_percent, 1, 5), within(op.distance_percent, 1, 5), '%')} />
+            <Row label={self ? 'How fast you were' : 'How fast they were'} level={view.trust?.speed} text={offBy(within(me.speed_percent, 1, 5), within(op.speed_percent, 1, 5), '%')} />
           </div>
           {changes.length > 0 && (
             <p className="mt-4 text-sm leading-6 text-muted-foreground">
@@ -89,12 +107,12 @@ export default function HowSure({ match, report, names }) {
               Both players wear nearly the same clothes. If they changed ends in this video, we could not see it, and the numbers of the two are mixed up.
             </p>
           )}
-          {report.rallies.some((r) => r.winnerFrom === 'serve') && (
+          {book?.points.length > 0 && (
             <p className="mt-4 text-sm leading-6 text-muted-foreground">
-              Who won a rally: the one who serves next. In three professional matches with a known score that was right for all 38 rallies.
+              Who won a rally: the one who serves next, and from the side the score says. Both have to fit. The speed of the shuttle off the racket is good to about 10%.
             </p>
           )}
-          {!report.strokes.trusted && report.facts.rallies > 0 && (
+          {!book && !report.strokes.trusted && report.facts.rallies > 0 && (
             <p className="mt-4 text-sm leading-6 text-muted-foreground">
               We do not name the shots (smash, drop, clear …) in this match. From this camera the names would be wrong too often.
             </p>

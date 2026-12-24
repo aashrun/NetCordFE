@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Eye, Film, RefreshCw, User, UserPlus } from 'lucide-react';
 import { Button } from '../components/ui/button.jsx';
@@ -7,9 +7,11 @@ import StepFrame, { Choice } from '../components/StepFrame.jsx';
 import VideoDrop from '../components/VideoDrop.jsx';
 import FilmingGuide from '../components/FilmingGuide.jsx';
 import CourtView from '../components/court/CourtView.jsx';
+import ScoreQuestion from '../components/match/ScoreQuestion.jsx';
 import { useAccount } from '../lib/account.jsx';
 import { uploadMatch } from '../lib/api.js';
 import { takeVideo } from '../lib/pendingVideo.js';
+import { NOTHING_SAID, problemWith, toRequest } from '../lib/scoring.js';
 import { firstName, howLong, initials } from '../lib/words.js';
 import { cn } from '../lib/utils.js';
 
@@ -23,6 +25,8 @@ function titleFor(file) {
   const day = written ? new Date(+written[1], +written[2] - 1, +written[3]) : new Date(file.lastModified || Date.now());
   return `Match on ${day.toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}`;
 }
+
+const STEPS = 5;
 
 const size = (bytes) => (bytes > 1e9 ? `${(bytes / 1e9).toFixed(1)} GB` : `${Math.max(1, Math.round(bytes / 1e6))} MB`);
 
@@ -108,13 +112,19 @@ export default function NewMatch() {
   const [playerId, setPlayerId] = useState(query.get('player') || (players.length === 1 ? players[0].id : null));
   const [label, setLabel] = useState('');
   const [title, setTitle] = useState('');
+  const [score, setScore] = useState(NOTHING_SAID);
   const [quick, setQuick] = useState(false);
   const [sent, setSent] = useState(null);                       // share that has arrived, while sending
   const [error, setError] = useState(null);
   const sending = useRef(null);
 
-  const url = useMemo(() => (file ? URL.createObjectURL(file) : null), [file]);
-  useEffect(() => () => url && URL.revokeObjectURL(url), [url]);
+  const [url, setUrl] = useState(null);
+  useEffect(() => {
+    if (!file) return undefined;
+    const made = URL.createObjectURL(file);
+    setUrl(made);
+    return () => URL.revokeObjectURL(made);
+  }, [file]);
   useEffect(() => { if (file) { setTitle(titleFor(file)); setBroken(false); setDuration(null); setStep(2); } }, [file]);
 
   // Leaving the page would stop the sending.
@@ -131,7 +141,7 @@ export default function NewMatch() {
   const start = async () => {
     setError(null);
     setSent(0);
-    const job = uploadMatch({ file, title: title.trim(), playerId, playerSide: side, pickedAt, analysisSubject: subject, focusLabel: subject === 'other' ? label.trim() : '', quickTest: quick }, setSent);
+    const job = uploadMatch({ file, title: title.trim(), playerId, playerSide: side, pickedAt, analysisSubject: subject, focusLabel: subject === 'other' ? label.trim() : '', quickTest: quick, score: toRequest(score) }, setSent);
     sending.current = job;
     try {
       const match = await job.promise;
@@ -164,7 +174,7 @@ export default function NewMatch() {
   if (step === 1 || !file) {
     return (
       <>
-        <StepFrame step={1} steps={4} title="Add a match" sub="Choose a video of a singles match. We find the court, follow both players and write a report you can read in a minute.">
+        <StepFrame step={1} steps={STEPS} title="Add a match" sub="Choose a video of a singles match. We find the court, follow both players and write a report you can read in a minute.">
           <VideoDrop onFile={setFile} className="max-w-3xl" />
         </StepFrame>
         <div className="tramline mb-6 mt-14" />
@@ -176,7 +186,7 @@ export default function NewMatch() {
 
   if (step === 2) {
     return (
-      <StepFrame step={2} steps={4} onBack={() => { setFile(null); setStep(1); }} title="Which player should we follow?" sub="Tap the player the report is about. We measure the other one too.">
+      <StepFrame step={2} steps={STEPS} onBack={() => { setFile(null); setStep(1); }} title="Which player should we follow?" sub="Tap the player the report is about. We measure the other one too.">
         <div className="max-w-4xl">
           <PickPlayer
             url={url} broken={broken} onBroken={() => setBroken(true)} onDuration={setDuration} side={side}
@@ -190,7 +200,7 @@ export default function NewMatch() {
   if (step === 3) {
     return (
       <StepFrame
-        step={3} steps={4} onBack={() => setStep(2)}
+        step={3} steps={STEPS} onBack={() => setStep(2)}
         title="Who is that?" sub={`The player ${side === 'far' ? 'further away' : 'closer to the camera'} in your video.`}
       >
         <div className="grid max-w-2xl gap-3">
@@ -231,8 +241,21 @@ export default function NewMatch() {
   }
 
   const about = subject === 'other' ? label.trim() : academy ? own?.name : 'You';
+  if (step === 4) {
+    const wrong = problemWith(score);
+    return (
+      <StepFrame step={4} steps={STEPS} onBack={() => setStep(3)} title="Does the video start at 0–0?" sub="Then we can tell the score after every rally, and you can ask what happened at 14–16.">
+        <form className="max-w-2xl" onSubmit={(e) => { e.preventDefault(); if (wrong) setError(wrong); else { setError(null); setStep(5); } }}>
+          <ScoreQuestion value={score} onChange={(v) => { setScore(v); setError(null); }} names={{ you: about, them: 'Opponent' }} />
+          {error && <p className="mt-6 rounded-lg bg-danger-subtle px-4 py-3 text-[15px] text-danger" role="alert">{error}</p>}
+          <Button type="submit" size="xl" className="mt-9 px-10">Continue</Button>
+        </form>
+      </StepFrame>
+    );
+  }
+
   return (
-    <StepFrame step={4} steps={4} onBack={() => setStep(3)} title="Ready to start" sub="Give it a name you will recognise later.">
+    <StepFrame step={5} steps={STEPS} onBack={() => setStep(4)} title="Ready to start" sub="Give it a name you will recognise later.">
       <form className="grid max-w-2xl gap-6" onSubmit={(e) => { e.preventDefault(); start(); }}>
         <label className="grid gap-1.5 text-[15px] font-semibold text-foreground">
           Name of the match

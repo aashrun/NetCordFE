@@ -13,35 +13,32 @@ export const STATUS = {
 
 export const isBusy = (match) => Boolean(STATUS[match?.status]?.busy);
 
-// What happens to a video, in the order it happens.
+// What happens to a video, in the order it happens. `stages`: the steps of the video reader
+// (NetCordML/pipeline/steps.py) that belong to it.
 export const READING_STEPS = [
-  { key: 'court', title: 'Finding the court', text: 'Every painted line helps us work out where the camera stood.' },
-  { key: 'players', title: 'Following both players', text: 'Frame by frame, down to the soles of their shoes.' },
-  { key: 'shuttle', title: 'Following the shuttle', text: 'It is tiny and fast. This takes the longest.' },
-  { key: 'movement', title: 'Measuring the movement', text: 'From pixels to real metres on the court.' },
-  { key: 'rallies', title: 'Finding the rallies', text: 'Where each one starts and ends.' },
-  { key: 'report', title: 'Writing the report', text: 'In plain words.' },
+  { key: 'court', title: 'Finding the court', text: 'Every painted line helps us work out where the camera stood.', stages: ['starting', 'open', 'find_court'] },
+  { key: 'players', title: 'Following both players', text: 'Frame by frame, down to the soles of their shoes.', stages: ['follow_people', 'check_court'] },
+  { key: 'shuttle', title: 'Following the shuttle', text: 'It is tiny and fast. This takes the longest.', stages: ['follow_shuttle', 'browser_copy'] },
+  { key: 'movement', title: 'Measuring the movement', text: 'From pixels to real metres on the court.', stages: ['open_match', 'court', 'view', 'court_check', 'players', 'our_shuttle'] },
+  { key: 'rallies', title: 'Reading every rally', text: 'Stroke by stroke: the way of the shuttle through the air.', stages: ['first_look', 'read_rallies', 'ends'] },
+  { key: 'score', title: 'Keeping the score', text: 'The winner of a rally serves next. That is how we know who won it.', stages: ['score', 'book'] },
+  { key: 'report', title: 'Writing the report', text: 'In plain words.', stages: ['patterns', 'numbers', 'live', 'pictures', 'done'] },
 ];
+const FIRST_AFTER = 3;         // the steps from here on only take minutes
 
-const STAGE_STEP = {
-  starting: 0, court_detect: 0,
-  perception: 1,
-  shuttle: 2, proxy: 2,
-  calibrate: 3, view: 3, drift: 3, mapping: 3, stats: 3,
-  rallies: 4, points: 4,
-  brain: 5, plots: 5, done: 5,
-};
+const stepOf = (stage) => READING_STEPS.findIndex((s) => s.stages.includes(stage));
 
-// Which step is running, and how far the whole thing is (0-100). Following the
-// players and the shuttle is nearly all of the time; the rest takes seconds.
+// Which step is running, and how far the whole thing is (0-100). Following the players and the
+// shuttle is nearly all of the time.
 export function readingState(match) {
   const pct = Number(match.progressPct) || 0;
+  const step = stepOf(match.progressStage);
   if (match.status === 'queued') return { step: -1, percent: 0 };
   if (match.status === 'analyzing') {
-    const step = match.progressStage === 'done' && pct < 100 ? 3 : STAGE_STEP[match.progressStage] ?? 3;
-    return { step: Math.max(3, step), percent: Math.min(99, Math.round(90 + pct * 0.1)) };
+    const fresh = match.progressStage === 'done' && pct < 100;             // still the last word of the stage before
+    return { step: fresh ? FIRST_AFTER : Math.max(FIRST_AFTER, step), percent: Math.min(99, Math.round(90 + pct * 0.1)) };
   }
-  return { step: Math.min(2, STAGE_STEP[match.progressStage] ?? 0), percent: Math.round(pct * 0.9) };
+  return { step: Math.min(FIRST_AFTER - 1, Math.max(0, step)), percent: Math.round(pct * 0.9) };
 }
 
 // --- time ------------------------------------------------------------------
@@ -93,6 +90,19 @@ export function whoIsWho(match) {
   return { self: true, you: 'You', them: 'Opponent', short: 'You' };
 }
 
+// The names the report uses, whole and short.
+export function namesOf(match) {
+  const who = whoIsWho(match);
+  return { you: who.you, them: who.them, youShort: who.short, themShort: who.them === 'Opponent' ? 'Opp.' : who.them, short: who.short };
+}
+
+// "you", "the opponent" or the name, inside a sentence.
+export function inSentence(who, names) {
+  const name = names[who];
+  if (name === 'You') return 'you';
+  return name === 'Opponent' ? 'the opponent' : name;
+}
+
 // Whose match it is, as a line under the title.
 export function matchPeople(match) {
   if (match.analysisSubject === 'other') return `Studying ${match.focusLabel || 'another player'}`;
@@ -120,7 +130,10 @@ export const STROKE_OPTIONS = [
 // One line each, for people who do not know the names.
 export const STROKE_MEANING = {
   'short serve': 'just over the net',
+  'flick serve': 'like a short one, but fast to the back',
+  'high serve': 'high to the back',
   'long serve': 'high to the back',
+  'drive serve': 'flat and fast',
   smash: 'hard and steep, from above',
   'half smash': 'steep, with less power',
   drop: 'soft, from the back to the net',
@@ -128,8 +141,11 @@ export const STROKE_MEANING = {
   'net shot': 'soft, from net to net',
   'cross net': 'net shot to the other side',
   block: 'soft answer to a smash',
+  'cross block': 'soft answer to a smash, to the other side',
   lift: 'high to the back, from below',
+  'flat lift': 'low and fast to the back, from below',
   push: 'flat push from the net',
+  'attacking push': 'fast and down, from the middle',
   tap: 'quick kill at the net',
   drive: 'flat and fast',
 };

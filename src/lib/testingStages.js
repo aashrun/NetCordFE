@@ -7,7 +7,7 @@ export const PIPELINE_STAGES = [
     question: 'Can this video enter the pipeline cleanly without involving any vision model?',
     inputs: ['source video'],
     outputs: ['meta.json', 'frame.jpg', 'thumb.jpg', 'source.mp4'],
-    productionTargets: ['uploads.js', 'run.py / read_video_meta', 'run.py / grab_frame'],
+    productionTargets: ['uploads.js', 'pipeline/video.py', 'pipeline/find_court.py'],
     humanChecks: ['Metadata matches the source file.', 'The selected frame shows a usable view of live play.'],
   },
   {
@@ -40,7 +40,7 @@ export const PIPELINE_STAGES = [
     question: 'Does the shuttle track remain on the real shuttle through fast and occluded flight?',
     inputs: ['source video', 'meta.json'],
     outputs: ['shuttle.json', 'shuttle overlay', 'coverage report'],
-    productionTargets: ['shuttle_tracknet.py', 'shuttle_track.py'],
+    productionTargets: ['shuttle_aligned.py', 'shuttle_path.py'],
     humanChecks: ['The trail follows the shuttle rather than lights or clothing.', 'Gap filling does not invent impossible flight paths.'],
   },
   {
@@ -62,7 +62,7 @@ export const PIPELINE_STAGES = [
     question: 'Does every serve begin a rally and every dead shuttle close it at the right frame?',
     inputs: ['positions.json', 'meta.json'],
     outputs: ['rally_spans.json', 'boundary timeline'],
-    productionTargets: ['rally_engine.py / segment_rallies'],
+    productionTargets: ['serves.py', 'first_look.py'],
     humanChecks: ['Every true rally appears once.', 'Walking, toweling, and pauses are excluded from live play.'],
   },
   {
@@ -73,7 +73,7 @@ export const PIPELINE_STAGES = [
     question: 'Can each contact be assigned to the right player, stroke, landing, and winner?',
     inputs: ['shuttle.json', 'tracking.json', 'positions.json', 'court.json', 'rally_spans.json'],
     outputs: ['review video', 'contact sheet', 'human annotation queue', 'ground-truth score'],
-    productionTargets: ['rally_engine.py / detect_hits', 'build_shots', 'attribute_points'],
+    productionTargets: ['rally/chain.py', 'rally/strokes.py', 'match/score.py'],
     humanChecks: ['Every predicted contact is reviewed and every missed contact is timestamped.', 'Accuracy is calculated only against human stroke and hitter labels.'],
   },
   {

@@ -8,7 +8,7 @@ const dot = (a, b) => a.reduce((s, v, i) => s + v * b[i], 0);
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 const unit = (a) => { const n = Math.hypot(...a); return a.map((v) => v / n); };
 
-function camera(from, to, fov, w, h) {
+export function camera(from, to, fov, w, h) {
   const f = w / 2 / Math.tan((fov * Math.PI) / 360);
   const ahead = unit(sub(to, from));
   const right = unit(cross([0, 0, 1], ahead));
@@ -29,7 +29,7 @@ function camera(from, to, fov, w, h) {
   return { at, line, depth, size: (p) => f / Math.max(0.05, depth(p)) };
 }
 
-function Player({ cam, x, y, colour, tall = 1.75 }) {
+export function Player({ cam, x, y, colour, tall = 1.75 }) {
   const [fx, fy] = cam.at([x, y, 0]);
   const s = Math.abs(cam.at([x, y, tall])[1] - fy);        // height in the picture
   return (

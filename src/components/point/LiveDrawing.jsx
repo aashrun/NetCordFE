@@ -1,12 +1,15 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { about, strokeName } from '../../lib/book.js';
 
 // What NetCord sees, drawn on top of the video while it plays: the court lines
 // and the net it found, both players and the shuttle. The numbers come from
-// live.json (NetCordML/services/live_view.py), the same ones the report uses.
+// live.json (NetCordML/services/live_view.py), the same ones the report uses. After a hit the name of
+// the stroke stands above the player for a moment.
 
 const BODY = [[1, 3], [3, 5], [2, 4], [4, 6], [1, 2], [1, 7], [2, 8], [7, 8], [7, 9], [9, 11], [8, 10], [10, 12]];  // shoulders to ankles; 0 is the nose
 export const COURT_FOUND = '#ff9d4d';
 const TRAIL = 9;            // samples behind the shuttle
+const NAMED = 1.1;          // s for which a stroke is named
 
 function numbers(text) {
   const raw = atob(text);
@@ -132,8 +135,28 @@ function drawShuttle(g, d, at, sx, sy, unit, width) {
   g.beginPath(); g.arc(now[0], now[1], 7 * unit, 0, Math.PI * 2); g.stroke();
 }
 
-export default function LiveDrawing({ video, url, near, far }) {
+// { you: [[frame, "Smash 180 km/h"], ...], them: ... }
+function titles(points) {
+  const out = { you: [], them: [] };
+  for (const s of points.flatMap((p) => p.strokes || [])) {
+    const name = strokeName(s);
+    if (!s.kind || s.sure === 'low' || !out[s.by]) continue;
+    out[s.by].push([s.frame, `${name[0].toUpperCase()}${name.slice(1)}${s.kind === 'smash' && s.speedSure ? ` ${about(s.speed)} km/h` : ''}`]);
+  }
+  return out;
+}
+
+// What this player has just hit.
+function justHit(list, frame, fps) {
+  let [lo, hi] = [0, list.length];
+  while (lo < hi) { const m = (lo + hi) >> 1; if (list[m][0] <= frame) lo = m + 1; else hi = m; }
+  const last = list[lo - 1];
+  return last && frame - last[0] <= NAMED * fps ? last[1] : null;
+}
+
+export default function LiveDrawing({ video, url, near, far, points }) {
   const canvas = useRef(null);
+  const hits = useMemo(() => titles(points), [points]);
   const [data, setData] = useState(null);
 
   useEffect(() => {
@@ -166,8 +189,9 @@ export default function LiveDrawing({ video, url, near, far }) {
       if (!data.hidden.some(([from, to]) => frame >= from && frame < to)) {
         const at = frame / data.step;
         drawCourt(g, data, frame, sx, sy, unit);
-        if (far) drawPlayer(g, data, data.far, at, far.colour, far.name, sx, sy, unit);
-        if (near) drawPlayer(g, data, data.near, at, near.colour, near.name, sx, sy, unit);
+        for (const [who, list] of [[far, data.far], [near, data.near]]) {
+          drawPlayer(g, data, list, at, who.colour, justHit(hits[who.key], frame, data.fps) || who.name, sx, sy, unit);
+        }
         drawShuttle(g, data, at, sx, sy, unit, w);
       }
       g.restore();
@@ -191,7 +215,7 @@ export default function LiveDrawing({ video, url, near, far }) {
       v.removeEventListener('seeked', again);
       v.removeEventListener('loadeddata', again);
     };
-  }, [data, video, near?.name, near?.colour, far?.name, far?.colour]);
+  }, [data, video, hits, near.name, near.colour, near.key, far.name, far.colour, far.key]);
 
   return <canvas ref={canvas} className="pointer-events-none absolute inset-0 h-full w-full" aria-hidden="true" />;
 }
