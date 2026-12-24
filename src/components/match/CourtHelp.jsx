@@ -1,4 +1,4 @@
-import CalibrationCanvas from '../CalibrationCanvas.jsx';
+import CalibrationCanvas from '../calibration/CalibrationCanvas.jsx';
 import { friendlyError } from '../../lib/words.js';
 
 // The four corners of the court, by hand: asked for when we did not find them, or to put them right.

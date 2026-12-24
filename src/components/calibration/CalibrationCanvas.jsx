@@ -1,8 +1,10 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Undo2 } from 'lucide-react';
-import { Button } from './ui/button.jsx';
-import { COURT_L as CL, COURT_W as CW, CourtLines, LINES, NET_Y as NET, NetLine } from './court/CourtLines.jsx';
-import { getFrame, saveCalibration } from '../lib/api.js';
+import { Button } from '../ui/button.jsx';
+import Corners from './Corners.jsx';
+import Lens from './Lens.jsx';
+import NextCorner from './NextCorner.jsx';
+import { getFrame, saveCalibration } from '../../lib/api.js';
 
 // The four outside corners, in the order the pipeline expects them.
 const STEPS = [
@@ -11,11 +13,6 @@ const STEPS = [
   { key: 'NR', label: 'near right' },
   { key: 'NL', label: 'near left' },
 ];
-const MODEL_CORNERS = [[0, 0], [CW, 0], [CW, CL], [0, CL]];
-const LIME = '#c6f432';
-const SKY = '#7fd4ff';
-const LENS = 156;     // px, the magnifier
-const ZOOM = 3.5;
 const EDGE = 0.08;    // the grey border around the picture, as a share of its width
 const EDGE_MAX = 0.45;
 
@@ -35,61 +32,8 @@ function borderFor(points, ratio) {
 
 const NO_PICTURE = 'The picture from this video could not be loaded. Reload the page, or read the video again (the three dots at the top).';
 
-// Homography from 4 model corners -> 4 image points (normalized), via DLT.
-function solveHomography(dst) {
-  const src = MODEL_CORNERS;
-  const A = [];
-  const b = [];
-  for (let i = 0; i < 4; i++) {
-    const [X, Y] = src[i];
-    const [x, y] = dst[i];
-    A.push([X, Y, 1, 0, 0, 0, -x * X, -x * Y]);
-    b.push(x);
-    A.push([0, 0, 0, X, Y, 1, -y * X, -y * Y]);
-    b.push(y);
-  }
-  // Solve 8x8 A h = b by Gaussian elimination.
-  const n = 8;
-  const M = A.map((row, i) => [...row, b[i]]);
-  for (let col = 0; col < n; col++) {
-    let piv = col;
-    for (let r = col + 1; r < n; r++) if (Math.abs(M[r][col]) > Math.abs(M[piv][col])) piv = r;
-    if (Math.abs(M[piv][col]) < 1e-9) return null;
-    [M[col], M[piv]] = [M[piv], M[col]];
-    for (let r = 0; r < n; r++) {
-      if (r === col) continue;
-      const f = M[r][col] / M[col][col];
-      for (let c = col; c <= n; c++) M[r][c] -= f * M[col][c];
-    }
-  }
-  const H = [];
-  for (let i = 0; i < n; i++) H.push(M[i][n] / M[i][i]);
-  return [H[0], H[1], H[2], H[3], H[4], H[5], H[6], H[7], 1];
-}
-
-function projectPoint(H, X, Y) {
-  const w = H[6] * X + H[7] * Y + H[8];
-  return [(H[0] * X + H[1] * Y + H[2]) / w, (H[3] * X + H[4] * Y + H[5]) / w];
-}
-
-// Which corner comes next, on a small court.
-function NextCorner({ index }) {
-  return (
-    <svg viewBox="-1.2 -1 8.5 15.4" className="h-24 w-auto shrink-0" aria-hidden="true">
-      <CourtLines opacity={0.6} width={0.09} />
-      <NetLine width={0.1} />
-      {MODEL_CORNERS.map(([x, y], i) => (
-        <circle
-          key={i} cx={x} cy={y} r={i === index ? 0.85 : 0.5}
-          className={i === index ? 'animate-pulse' : undefined}
-          fill={i <= index ? 'hsl(var(--brand-ink))' : 'hsl(var(--background))'}
-          stroke="hsl(var(--brand-ink))" strokeWidth="0.16"
-        />
-      ))}
-    </svg>
-  );
-}
-
+// Marks the four corners of the court in a picture of the video: tap them, pull them, or move them with the arrow keys.
+//   initialPoints: corners that are known already; onConfirm(points): instead of saving them for the match
 export default function CalibrationCanvas({
   matchId,
   onSaved,
@@ -198,10 +142,7 @@ export default function CalibrationCanvas({
   };
 
   const next = STEPS[points.length];
-  const toPx = ([x, y]) => rect && [rect.left + x * rect.w, rect.top + y * rect.h];
-  const H = points.length === 4 ? solveHomography(points) : null;
   const showLens = rect && src && pointer && (dragIdx !== null || points.length < 4);
-  const lensRight = pointer && pointer[0] < 0.5;
   const share = (side) => `${(border[side] / (1 + border.left + border.right)) * 100}%`;
   const farOut = points.some(([x, y]) => x < -border.left || x > 1 + border.right || y * ratio < -border.top || (y - 1) * ratio > border.bottom);
 
@@ -242,56 +183,8 @@ export default function CalibrationCanvas({
         ) : (
           <div className="flex aspect-video items-center justify-center text-[15px] text-muted-foreground">{error ? 'No picture' : 'Loading the picture …'}</div>
         )}
-        {rect && (
-          <svg className="pointer-events-none absolute inset-0 h-full w-full">
-            {points.length >= 2 && (
-              <polygon
-                points={points.map((p) => toPx(p).join(',')).join(' ')}
-                fill={points.length === 4 ? `${LIME}14` : 'none'} stroke={LIME} strokeWidth="2"
-                strokeDasharray={points.length === 4 ? 'none' : '5 4'}
-              />
-            )}
-            {H && LINES.slice(4).map(([x1, y1, x2, y2], i) => {
-              const a = toPx(projectPoint(H, x1, y1));
-              const b = toPx(projectPoint(H, x2, y2));
-              return <line key={i} x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} stroke={SKY} strokeWidth="1.3" />;
-            })}
-            {H && (() => {
-              const a = toPx(projectPoint(H, 0, NET));
-              const b = toPx(projectPoint(H, CW, NET));
-              return <line x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} stroke="#fff" strokeWidth="1.5" strokeDasharray="6 4" />;
-            })()}
-            {points.map((p, i) => {
-              const [px, py] = toPx(p);
-              return (
-                <g key={i} className="pointer-events-auto" style={{ cursor: 'grab' }}>
-                  <circle
-                    cx={px} cy={py} r="22" fill="transparent"
-                    onClick={(e) => e.stopPropagation()}
-                    onPointerDown={(e) => { e.stopPropagation(); setDragIdx(i); setLastIdx(i); setPointer(p); }}
-                  />
-                  <circle cx={px} cy={py} r="8" fill="none" stroke="#000" strokeWidth="5" pointerEvents="none" />
-                  <circle cx={px} cy={py} r="8" fill="none" stroke={LIME} strokeWidth="2.5" pointerEvents="none" />
-                  <circle cx={px} cy={py} r="1.6" fill={LIME} pointerEvents="none" />
-                </g>
-              );
-            })}
-          </svg>
-        )}
-        {showLens && (
-          <div
-            className="pointer-events-none absolute overflow-hidden rounded-full border-2 border-white shadow-xl"
-            style={{
-              width: LENS, height: LENS, top: rect.top + 10, left: lensRight ? rect.left + rect.w - LENS - 10 : rect.left + 10,
-              backgroundColor: '#222', backgroundRepeat: 'no-repeat', backgroundImage: `url("${src}")`,
-              backgroundSize: `${rect.w * ZOOM}px ${rect.h * ZOOM}px`,
-              backgroundPosition: `${LENS / 2 - pointer[0] * rect.w * ZOOM}px ${LENS / 2 - pointer[1] * rect.h * ZOOM}px`,
-            }}
-          >
-            <span className="absolute left-1/2 top-0 h-full w-px -translate-x-1/2" style={{ background: LIME }} />
-            <span className="absolute left-0 top-1/2 h-px w-full -translate-y-1/2" style={{ background: LIME }} />
-          </div>
-        )}
+        {rect && <Corners points={points} rect={rect} onGrab={(i) => { setDragIdx(i); setLastIdx(i); setPointer(points[i]); }} />}
+        {showLens && <Lens src={src} rect={rect} at={pointer} />}
       </div>
 
       <div className="mt-5 flex flex-wrap items-center gap-2">

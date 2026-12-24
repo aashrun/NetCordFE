@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Badge } from '../ui/badge.jsx';
-import CalibrationCanvas from '../CalibrationCanvas.jsx';
+import CalibrationCanvas from '../calibration/CalibrationCanvas.jsx';
 import { runTestingWorkspace, saveTestingWorkspaceLabels } from '../../lib/api.js';
 
 // The corners of the court as a person sees them; the candidate runs again with them.
