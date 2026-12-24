@@ -7,10 +7,10 @@ function Column({ name, shots, colour, max }) {
       <h3 className="mb-3 flex items-center gap-2 text-base font-bold text-foreground">
         <span className={`h-3 w-3 rounded-full ${colour}`} /> {name}
       </h3>
-      <ul className="grid gap-3.5">
+      <ul className="grid grid-cols-1 gap-3.5">
         {shots.map((s) => (
           <li key={s.name}>
-            <div className="flex items-baseline justify-between gap-4 text-[15px]">
+            <div className="flex items-baseline justify-between gap-4 text-[15px] print:text-xs">
               <span className="min-w-0 truncate">
                 <span className="inline-block font-semibold text-foreground first-letter:uppercase">{s.name}</span>
                 {STROKE_MEANING[s.name] && <span className="text-muted-foreground"> · {STROKE_MEANING[s.name]}</span>}
