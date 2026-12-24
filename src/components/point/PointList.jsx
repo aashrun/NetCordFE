@@ -10,8 +10,8 @@ const FILTERS = [
   { key: 'all', label: () => 'All', test: () => true },
   { key: 'won', label: () => 'Won', test: (p) => p.winner === 'you' },
   { key: 'lost', label: () => 'Lost', test: (p) => p.winner === 'them' },
-  { key: 'mistakes', label: (n) => (n.you === 'You' ? 'Your mistakes' : 'Mistakes'), test: (p) => p.ending.mistake === 'you' },
-  { key: 'winners', label: () => 'Winners', test: (p) => p.ending.kind === 'in' && p.ending.by === 'you' },
+  { key: 'mistakes', label: (n) => (n.you === 'You' ? 'Your mistakes' : 'Mistakes'), test: (p) => p.point && p.ending.mistake === 'you' },
+  { key: 'winners', label: () => 'Winners', test: (p) => p.point && p.ending.kind === 'in' && p.ending.by === 'you' },
   { key: 'long', label: () => 'Long rallies', test: (p) => p.strokes.length >= LONG },
 ];
 

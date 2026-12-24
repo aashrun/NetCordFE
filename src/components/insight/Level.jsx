@@ -69,6 +69,7 @@ export default function Level({ book, names }) {
   const keys = [...new Set([...(you?.rows || []), ...(them?.rows || [])].map((r) => r.key))];
   if (!keys.length) return null;
   const judged = (l, name) => l?.of > 0 && `${name}: ${l.within} of ${l.of}`;
+  const left = you?.left || [];
   return (
     <Section
       className="print:mt-0 print:break-before-page"
@@ -79,6 +80,11 @@ export default function Level({ book, names }) {
         Numbers that are already like theirs. {[judged(you, names.you), judged(them, names.them)].filter(Boolean).join(', ')}.
       </p>
       <ul>{keys.map((k) => <Row key={k} you={you?.rows.find((r) => r.key === k)} them={them?.rows.find((r) => r.key === k)} names={names} />)}</ul>
+      {left.length > 0 && (
+        <p className="mt-4 max-w-2xl text-[15px] leading-6 text-muted-foreground print:mt-2 print:text-[11px] print:leading-4">
+          {left.join(' and ')} {left.length > 1 ? 'are' : 'is'} left out here. The best were filmed from high up, and your camera stood low: that is not exact enough to compare. From 3 m up it is.
+        </p>
+      )}
     </Section>
   );
 }

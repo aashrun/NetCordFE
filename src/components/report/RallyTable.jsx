@@ -1,5 +1,5 @@
 import Section from './Section.jsx';
-import { scoreOf } from '../../lib/book.js';
+import { howItEnded, scoreOf } from '../../lib/book.js';
 import { clock } from '../../lib/words.js';
 
 const TONE = { you: 'bg-you', them: 'bg-them' };
@@ -12,7 +12,7 @@ function Points({ points }) {
         <div key={p.id} className="keep-together flex gap-2 border-t border-border py-[5px]">
           <span className="numbers w-9 shrink-0">{scoreOf(p.before)}</span>
           <span className={`mt-[3px] h-2 w-2 shrink-0 rounded-full ${TONE[p.winner] || 'bg-foreground/30'}`} />
-          <span className="min-w-0 flex-1">{p.point ? p.ending.text : 'No point, played again.'}</span>
+          <span className="min-w-0 flex-1">{howItEnded(p)}</span>
           <span className="w-14 shrink-0 text-right tabular-nums text-muted-foreground">{p.strokes.length} str. · {clock(p.startSec)}</span>
         </div>
       ))}

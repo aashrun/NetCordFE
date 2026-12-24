@@ -4,6 +4,7 @@ import { Button } from '../ui/button.jsx';
 import FixPoint from './FixPoint.jsx';
 import RallyDrawing from './RallyDrawing.jsx';
 import ToAndFro from './ToAndFro.jsx';
+import { howItEnded } from '../../lib/book.js';
 import { useVideoTime } from '../../lib/useVideoTime.js';
 import { inSentence, plural } from '../../lib/words.js';
 
@@ -47,8 +48,8 @@ export default function PointSheet({ match, book, point, names, video, onPick, o
           <Step to={book.points[at + 1]} onPick={onPick} label="The next point"><ChevronRight className="h-5 w-5" /></Step>
         </div>
       </div>
-      <p className="mt-3 max-w-3xl text-xl font-bold leading-7 text-foreground">{point.point ? ending.text : 'No point: it was played again.'}</p>
-      <p className="mt-1 text-[15px] leading-6 text-muted-foreground">{line}{ending.sure === 'low' && '. We are not sure how it ended.'}</p>
+      <p className="mt-3 max-w-3xl text-xl font-bold leading-7 text-foreground">{howItEnded(point)}</p>
+      <p className="mt-1 text-[15px] leading-6 text-muted-foreground">{line}{point.point && ending.sure === 'low' && '. We are not sure how it ended.'}</p>
       {strokes.length > 0 ? (
         <div className="mt-6 grid gap-x-8 gap-y-6 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
           <div className="min-w-0">

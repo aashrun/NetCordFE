@@ -76,7 +76,7 @@ export const scoreOf = ([you, them]) => `${you}–${them}`;
 export function atScore(book, text) {
   const m = /^\s*(\d{1,2})\s*[-–:,. /]\s*(\d{1,2})\s*$/.exec(text || '');
   if (!m) return null;
-  return book.points.filter((p) => p.point && p.before[0] === +m[1] && p.before[1] === +m[2]);
+  return book.points.filter((p) => (p.point || p.ending.kind === 'cut') && p.before[0] === +m[1] && p.before[1] === +m[2]);
 }
 
 // "a backhand cross net" the way a player would say it
@@ -91,14 +91,19 @@ const OUT = { long: 'too long', wide: 'wide', short: 'too short' };
 const centimetres = (m) => (Math.abs(m) < 1 ? `${Math.round(Math.abs(m) * 100)}\u00a0cm` : `${Math.abs(m).toFixed(1)}\u00a0m`);
 export function shortEnding(point, names) {
   const { by, kind, metres, name, stroke } = point.ending;
+  if (kind === 'cut') return 'The video stops here';
   if (!point.point) return 'No point, played again';
-  if (kind === 'unseen' || !by) return 'The last shot was not seen';
+  if (!by) return 'The end was not seen';
   const player = by === 'you' ? names.you : names.them === 'Opponent' ? 'The opponent' : names.them;
   const shot = `${player === 'You' ? 'Your' : whose(player)} ${stroke === 0 ? 'serve' : name}`;
+  if (kind === 'unseen') return name ? `End not seen, after ${shot.replace(/^(Your|The) /, (w) => w.toLowerCase())}` : 'The end was not seen';
   if (kind === 'in') return `${shot} won it`;
   if (kind === 'net') return `${shot}, into the net`;
   return `${shot}, ${metres == null ? 'just' : centimetres(metres)} ${OUT[kind]}`;
 }
+
+// The whole sentence. A rally can also give no point, or go on after the video has stopped.
+export const howItEnded = (point) => (point.point || point.ending.kind === 'cut' ? point.ending.text : 'No point: it was played again.');
 
 // A speed off the racket is good to about 10 %: no more digits than that.
 export const about = (kmh) => (kmh >= 100 ? Math.round(kmh / 10) * 10 : Math.round(kmh / 5) * 5);
@@ -113,4 +118,5 @@ export const ENDING = {
   short: { label: 'Serve too short', short: 'short' },
   in: { label: 'Winner', short: 'winner' },
   unseen: { label: 'Not seen', short: '?' },
+  cut: { label: 'Video stops', short: '?' },
 };
