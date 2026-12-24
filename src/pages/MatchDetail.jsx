@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, Download, Grid2x2, RefreshCw, Trash2 } from 'lucide-react';
+import { ArrowLeft, ArrowUpDown, Download, Grid2x2, Loader2, RefreshCw, Trash2 } from 'lucide-react';
 import { Button } from '../components/ui/button.jsx';
 import { Loading } from '../components/shared.jsx';
 import Logo from '../components/Logo.jsx';
@@ -9,7 +9,7 @@ import CourtHelp from '../components/match/CourtHelp.jsx';
 import MatchMenu from '../components/match/MatchMenu.jsx';
 import Reading from '../components/report/Reading.jsx';
 import Report from '../components/report/Report.jsx';
-import { deleteMatch, reprocessMatch } from '../lib/api.js';
+import { deleteMatch, reprocessMatch, switchPlayer } from '../lib/api.js';
 import { useCorners } from '../lib/useCorners.js';
 import { useMatch } from '../lib/useMatch.js';
 import { friendlyError, fullDate, howLong, isBusy, matchPeople } from '../lib/words.js';
@@ -29,6 +29,7 @@ export default function MatchDetail() {
   const navigate = useNavigate();
   const { match, error, setError, follow, change } = useMatch(id);
   const [fixing, setFixing] = useState(false);
+  const [turning, setTurning] = useState(false);          // the report is being written for the other player
   const corners = useCorners(match);
   useTitle(match?.title);
 
@@ -47,6 +48,16 @@ export default function MatchDetail() {
       setError(e.message);
     }
   };
+  const turn = async () => {
+    setTurning(true);
+    setError(null);
+    try {
+      change(await switchPlayer(id, match.playerSide === 'far' ? 'near' : 'far'));
+    } catch (e) {
+      setError(e.message);
+    }
+    setTurning(false);
+  };
   const remove = async () => {
     if (!window.confirm(`Delete "${match.title}" with its video and its report? This cannot be undone.`)) return;
     try {
@@ -58,6 +69,10 @@ export default function MatchDetail() {
   };
 
   const menu = [
+    done && !turning && match.canKeepScore && {
+      label: match.analysisSubject === 'other' ? 'It is the other player' : 'I am the other player',
+      text: 'Turns the report around in a few seconds', icon: ArrowUpDown, onClick: turn,
+    },
     done && { label: 'Fix the court', text: 'If the lines do not fit the picture', icon: Grid2x2, onClick: () => setFixing(true) },
     !isBusy(match) && { label: 'Read the video again', text: 'From the start, with the newest version', icon: RefreshCw, onClick: () => read({ ask: done && 'Read this video again from the start? The new report replaces this one.' }) },
     { label: 'Delete this match', icon: Trash2, danger: true, onClick: remove },
@@ -87,6 +102,11 @@ export default function MatchDetail() {
       </header>
 
       {error && <p className="mb-6 rounded-lg bg-danger-subtle px-4 py-3 text-[15px] text-danger" role="alert">{error}</p>}
+      {turning && (
+        <p className="mb-6 flex items-center gap-3 rounded-lg bg-muted px-4 py-3 text-[15px] text-foreground print:hidden" role="status">
+          <Loader2 className="h-5 w-5 animate-spin" /> Turning the report around…
+        </p>
+      )}
       {(status === 'awaiting_calibration' || fixing) && (
         <CourtHelp match={match} auto={corners} onSaved={() => { setFixing(false); follow(); }} onCancel={fixing ? () => setFixing(false) : null} />
       )}

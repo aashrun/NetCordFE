@@ -187,6 +187,14 @@ export const tellScore = (matchId, score) =>
     body: JSON.stringify(score),
   });
 
+// The report for the other one of the two. playerSide: 'near' or 'far', where they stood when the match was put in.
+export const switchPlayer = (matchId, playerSide) =>
+  apiFetch(`/api/matches/${matchId}/player`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ playerSide }),
+  });
+
 // winner: 'near', 'far', 'none' (it was no point) or null (take back what was said)
 export const correctRallyWinner = (matchId, rallyId, winner) =>
   apiFetch(`/api/matches/${matchId}/rallies/${rallyId}/winner`, {
