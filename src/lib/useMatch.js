@@ -2,8 +2,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { getMatch } from './api.js';
 import { isBusy } from './words.js';
 
-// One match, asked for again and again while its video is being read.
-//   follow()        start asking again: something has started the reading once more
+// One match, asked for again and again while its video is being read or the coach's note is being written.
+//   follow()        start asking again: something has started that once more
 //   change(fields)  the server has answered with new parts of the match
 export function useMatch(id) {
   const [match, setMatch] = useState(null);
@@ -19,7 +19,7 @@ export function useMatch(id) {
           if (gone) return;
           setMatch(m);
           setError(null);
-          if (isBusy(m)) timer = setTimeout(ask, 2000);
+          if (isBusy(m) || m.noteComes) timer = setTimeout(ask, 2000);
         })
         .catch((e) => {
           if (gone) return;
