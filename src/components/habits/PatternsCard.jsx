@@ -32,7 +32,7 @@ export default function PatternsCard({ player, name }) {
               <Badge variant="muted" className="mono-label">{PATTERN_KIND[p.kind] || p.kind}</Badge>
               <Badge variant={confVariant(p.confidence)} className="mono-label">{p.confidence}</Badge>
               <span className="mono-label text-muted-foreground">
-                {p.count}/{p.support}{p.lift ? ` · ${p.lift}× usual` : ''}
+                {p.count}/{p.support}{p.lift && p.lift < 10 ? ` · ${p.lift.toFixed(1)}× usual` : ''}
               </span>
             </div>
             <p className="mt-1.5 text-sm text-foreground">{p.text}</p>

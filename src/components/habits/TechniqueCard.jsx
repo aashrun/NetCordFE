@@ -15,6 +15,7 @@ const TECH_ROWS = [
 export default function TechniqueCard({ player, name, reference }) {
   const tc = player?.technique;
   const fam = tc?.byFamily || {};
+  const compared = Boolean(reference?.technique_overhead);        // only a camera that stands like on television allows it
   return (
     <Card>
       <CardHeader className="pb-2">
@@ -50,7 +51,11 @@ export default function TechniqueCard({ player, name, reference }) {
             </div>
             <div className="mt-4 flex flex-col gap-2">
               {tc.findings?.length ? tc.findings.map((f, i) => <Finding key={i} f={f} />) : (
-                <Empty>No technique indicator is clearly outside the pro range in this footage.</Empty>
+                <Empty>
+                  {compared
+                    ? 'No technique indicator is clearly outside the pro range in this footage.'
+                    : 'From this camera an arm looks different than on television. So nobody is compared with professionals here.'}
+                </Empty>
               )}
             </div>
             <p className="mt-3 text-xs text-muted-foreground">

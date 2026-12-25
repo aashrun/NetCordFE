@@ -42,6 +42,6 @@ export function rallyList(evidence) {
   const nums = evidence.map((r) => {
     const n = Number(String(r).split('-').pop());
     return Number.isFinite(n) ? n + 1 : r;
-  });
+  }).sort((a, b) => a - b);
   return `rallies ${nums.slice(0, 8).join(', ')}${nums.length > 8 ? '…' : ''}`;
 }

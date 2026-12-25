@@ -18,7 +18,7 @@ export default function PredictionCard({ player, name }) {
             </Badge>
           )}
         >
-          What {name} plays next
+          What {name} {name === 'you' ? 'play' : 'plays'} next
         </SectionTitle>
       </CardHeader>
       <CardContent>
