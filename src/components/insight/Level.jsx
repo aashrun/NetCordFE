@@ -3,7 +3,7 @@ import { cn } from '../../lib/utils.js';
 
 const show = {
   share: (v) => `${Math.round(100 * v)}%`,
-  m: (v) => (v < 1 ? `${Math.round(100 * v)} cm` : `${v.toFixed(1)} m`),
+  m: (v) => (v < 0.995 ? `${Math.round(100 * v)} cm` : `${v.toFixed(1)} m`),
   s: (v) => `${v.toFixed(2)} s`,
   'km/h': (v) => `${Math.round(v / 5) * 5} km/h`,
   cm: (v) => `${Math.round(v)} cm`,
