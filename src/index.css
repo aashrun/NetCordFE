@@ -53,6 +53,7 @@
   }
 
   .dark {
+    color-scheme: dark;
     --background: 222 12% 5%;
     --foreground: 220 18% 96%;
 
@@ -101,6 +102,7 @@
   @media print {
     :root,
     .dark {
+      color-scheme: light;
       --background: 0 0% 100%;
       --foreground: 160 24% 8%;
       --surface: 0 0% 100%;
@@ -305,4 +307,5 @@
   [data-shell] * { animation: none !important; }
   .keep-together { break-inside: avoid; }
   .keep-with-next { break-after: avoid; break-inside: avoid; }
+  [data-paper="player"] { zoom: 1.12; }                  /* fewer things on it, so they can be larger */
 }

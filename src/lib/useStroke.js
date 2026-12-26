@@ -7,7 +7,8 @@ const TALL = 1.75;            // m: when the height is not known
 const spin = (p) => [COURT_W - p[0], COURT_L - p[1], p[2]];
 const fits = (row, value) => (row.better > 0 ? value >= row.low : row.better < 0 ? value <= row.high : value >= row.low && value <= row.high);
 
-function useFilm(match, rally) {
+// Both bodies of a rally (lib/body.js); undefined while they are loaded, null when the match has none.
+export function useFilm(match, rally) {
   const [film, setFilm] = useState(undefined);
   const url = rally == null ? null : match.artifacts?.bodies?.replace('{rally}', rally);
   useEffect(() => {

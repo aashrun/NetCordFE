@@ -33,9 +33,6 @@ export default function Mark({ cam, pose, hit, what, said, left = false }) {
     line([...pose[P.ankleL].slice(0, 2), 0.03], [...pose[P.ankleR].slice(0, 2), 0.03]);
     const m = mid(pose[P.ankleL], pose[P.ankleR]);
     label = [m[0], m[1], -0.12];
-  } else if (what === 'knee') {
-    const k = s('knee');
-    line(k, [k[0], k[1], 0]);
   } else if (what === 'trunk') {
     line(hips, [hips[0], hips[1], hips[2] + 0.7]);
     line(hips, neck.map((v, i) => hips[i] + 1.25 * (v - hips[i])));

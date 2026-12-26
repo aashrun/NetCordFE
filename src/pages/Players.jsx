@@ -1,12 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { ArrowRight, Plus } from 'lucide-react';
+import { Plus } from 'lucide-react';
+import Squad from '../components/dashboard/Squad.jsx';
 import { Button } from '../components/ui/button.jsx';
 import { Input } from '../components/ui/input.jsx';
 import { Loading, PageHeader } from '../components/shared.jsx';
-import { listPlayers, createPlayer } from '../lib/api.js';
+import { createPlayer, getBoard } from '../lib/api.js';
 import { useAccount } from '../lib/account.jsx';
-import { initials, plural } from '../lib/words.js';
 import { cn } from '../lib/utils.js';
 
 export default function Players() {
@@ -19,7 +18,7 @@ export default function Players() {
   const [error, setError] = useState(null);
 
   const refresh = useCallback(() => {
-    listPlayers().then(setPlayers).catch((e) => setError(e.message));
+    getBoard().then(setPlayers).catch((e) => setError(e.message));
   }, []);
   useEffect(() => { refresh(); }, [refresh]);
 
@@ -44,7 +43,7 @@ export default function Players() {
 
   return (
     <>
-      <PageHeader title="Players" sub="Open a player to see their matches and how they are getting on.">
+      <PageHeader title="Players" sub="Six skills from 0 to 100. 59 to 87 is where the best of the world are.">
         {!adding && <Button size="xl" onClick={() => setAdding(true)}><Plus /> Add a player</Button>}
       </PageHeader>
 
@@ -76,22 +75,7 @@ export default function Players() {
       {error && <p className="mb-6 text-[15px] text-danger" role="alert">{error}</p>}
       {!players && !error && <Loading />}
 
-      <ul className="grid gap-3 sm:grid-cols-2">
-        {(players || []).map((p) => (
-          <li key={p.id}>
-            <Link to={`/players/${p.id}`} className="group flex items-center gap-4 rounded-2xl bg-background p-4 pr-5 outline-none hover:ring-2 hover:ring-brand-ink focus-visible:ring-2 focus-visible:ring-ring">
-              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-brand-subtle text-base font-bold text-brand-subtle-foreground">{initials(p.name)}</span>
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-lg font-bold text-foreground">{p.name}</span>
-                <span className="block text-[15px] text-muted-foreground">
-                  {[p.matchCount ? plural(p.matchCount, 'match', 'matches') : 'No matches yet', p.handedness && `${p.handedness}-handed`].filter(Boolean).join(' · ')}
-                </span>
-              </span>
-              <ArrowRight className="h-5 w-5 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-1" />
-            </Link>
-          </li>
-        ))}
-      </ul>
+      {players && <Squad board={players} />}
     </>
   );
 }

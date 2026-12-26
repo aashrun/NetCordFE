@@ -12,7 +12,7 @@ export default function SummaryHead({ match, report, names, children }) {
   return (
     <div className="mt-10 print:mt-4">
       <p className="rise display-title max-w-[20ch] text-balance text-[38px] text-foreground sm:text-[54px] print:text-[32px]">{report.headline}</p>
-      <dl className="mt-7 flex flex-wrap gap-x-10 gap-y-5 print:mt-4 print:gap-x-8">
+      <dl className="mt-7 grid grid-cols-2 gap-x-6 gap-y-5 sm:flex sm:flex-wrap sm:gap-x-10 print:mt-4 print:flex print:gap-x-8">
         {facts.map(([value, label]) => (
           <div key={label}>
             <dd className="numbers whitespace-nowrap text-[26px] leading-none text-foreground print:text-lg">{value}</dd>

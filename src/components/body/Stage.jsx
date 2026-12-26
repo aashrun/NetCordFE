@@ -42,7 +42,7 @@ function Racket({ cam, hand, hit, t, colour }) {
 // each other to compare. Drag to walk around them.
 export default function Stage({ bodies, t, turn, onTurn, together = false, mark = null, height = 430, still = false, className }) {
   const drag = useRef(null);
-  const cam = useMemo(() => camera([AWAY * Math.sin(turn), AWAY * Math.cos(turn), HIGH], [0, 0, 1.12], bodies.length > 1 && !together ? 47 : 36, W, height), [turn, bodies.length, together, height]);
+  const cam = useMemo(() => camera([AWAY * Math.sin(turn), AWAY * Math.cos(turn), HIGH], [0, 0, still ? 0.86 : 1.12], still || (bodies.length > 1 && !together) ? 47 : 36, W, height), [turn, bodies.length, together, height, still]);
   const right = [Math.cos(turn), -Math.sin(turn)];                                    // to the right of whoever looks
   const placed = bodies.map((b, i) => {
     const off = together || bodies.length < 2 ? 0 : (i - (bodies.length - 1) / 2) * 2 * APART;
@@ -68,7 +68,7 @@ export default function Stage({ bodies, t, turn, onTurn, together = false, mark 
       ))}
       {!together && placed.map((b) => {
         const [x] = cam.at([b.x, b.y, 0]);
-        return <text key={b.key} x={x} y={height - 12} textAnchor="middle" fontSize="17" fontWeight="700" fill="hsl(var(--foreground))">{b.name}</text>;
+        return <text key={b.key} x={x} y={height - (still ? 9 : 12)} textAnchor="middle" fontSize={still ? 27 : 17} fontWeight="700" fill="hsl(var(--foreground))">{b.name}</text>;
       })}
     </svg>
   );

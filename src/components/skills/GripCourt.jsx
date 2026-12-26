@@ -48,6 +48,8 @@ export default function GripCourt({ grip, onSee }) {
   const [picked, setPicked] = useState(first?.[0]);
   if (!spots.length) return null;
   const now = grip.spots[picked];
+  const usual = grip.best?.[picked];
+  const share = (v) => `${Math.round(100 * v)}%`;
   return (
     <div className="keep-together grid gap-x-10 gap-y-6 border-t border-border pt-5 sm:grid-cols-[300px_minmax(0,1fr)] print:grid-cols-[200px_minmax(0,1fr)]">
       <svg viewBox={`-0.3 ${NET_Y - 0.35} ${COURT_W + 0.6} ${COURT_L - NET_Y + 0.6}`} className="w-full" role="img" aria-label="Forehand and backhand by place on the court">
@@ -77,7 +79,12 @@ export default function GripCourt({ grip, onSee }) {
             <button key={hand} type="button" className="rounded-xl p-2 text-left hover:bg-muted print:p-0" onClick={() => onSee(picked, hand)}><Outcome title={title} table={now[hand]} colour={colour} /></button>
           ))}
         </div>
-        <p className="mt-4 text-[13px] leading-5 text-muted-foreground">Green: it won the rally or made the opponent lift. Red: the opponent could attack, or the rally was lost.</p>
+        {usual && (
+          <p className="mt-4 text-[15px] leading-6 text-foreground/85">
+            The best here: {[usual.round > 0.02 && `${share(usual.round)} round the head`, usual.forehand > 0.005 && `${share(usual.forehand)} forehand`, usual.backhand > 0.005 && `${share(usual.backhand)} backhand`].filter(Boolean).join(', ')}.
+          </p>
+        )}
+        <p className="mt-3 text-[13px] leading-5 text-muted-foreground">Green: it won the rally or made the opponent lift. Red: the opponent could attack, or the rally was lost.</p>
       </div>
     </div>
   );

@@ -13,7 +13,7 @@ import { useAccount } from '../lib/account.jsx';
 import { uploadMatch } from '../lib/api.js';
 import { takeVideo } from '../lib/pendingVideo.js';
 import { NOTHING_SAID, problemWith, toRequest } from '../lib/scoring.js';
-import { titleFor, useFileUrl } from '../lib/videoFile.js';
+import { dayOf, titleFor, useFileUrl } from '../lib/videoFile.js';
 
 const STEPS = 5;
 
@@ -35,6 +35,7 @@ export default function NewMatch() {
   const [playerId, setPlayerId] = useState(query.get('player') || (players.length === 1 ? players[0].id : null));
   const [label, setLabel] = useState('');
   const [title, setTitle] = useState('');
+  const [day, setDay] = useState('');                           // when it was played, 'YYYY-MM-DD'
   const [score, setScore] = useState(NOTHING_SAID);
   const [quick, setQuick] = useState(false);
   const [sent, setSent] = useState(null);                       // share that has arrived, while sending
@@ -42,7 +43,7 @@ export default function NewMatch() {
   const sending = useRef(null);
   const url = useFileUrl(file);
 
-  useEffect(() => { if (file) { setTitle(titleFor(file)); setBroken(false); setDuration(null); setStep(2); } }, [file]);
+  useEffect(() => { if (file) { setTitle(titleFor(file)); setDay(dayOf(file)); setBroken(false); setDuration(null); setStep(2); } }, [file]);
 
   // Leaving the page would stop the sending.
   useEffect(() => {
@@ -58,7 +59,7 @@ export default function NewMatch() {
   const start = async () => {
     setError(null);
     setSent(0);
-    const job = uploadMatch({ file, title: title.trim(), playerId, playerSide: side, pickedAt, analysisSubject: subject, focusLabel: subject === 'other' ? label.trim() : '', quickTest: quick, score: toRequest(score) }, setSent);
+    const job = uploadMatch({ file, title: title.trim(), playedAt: day, playerId, playerSide: side, pickedAt, analysisSubject: subject, focusLabel: subject === 'other' ? label.trim() : '', quickTest: quick, score: toRequest(score) }, setSent);
     sending.current = job;
     try {
       const match = await job.promise;
@@ -127,7 +128,7 @@ export default function NewMatch() {
   return (
     <StepFrame step={5} steps={STEPS} onBack={() => setStep(4)} title="Ready to start" sub="Give it a name you will recognise later.">
       <ReadyToStart
-        file={file} duration={duration} about={about} side={side} title={title} onTitle={setTitle}
+        file={file} duration={duration} about={about} side={side} title={title} onTitle={setTitle} day={day} onDay={setDay}
         quick={quick} onQuick={setQuick} error={error} onStart={start}
       />
     </StepFrame>

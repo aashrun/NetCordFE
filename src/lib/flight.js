@@ -1,7 +1,7 @@
 // How a shuttle flies: gravity pulls it down, the air brakes it hard. The same law the video
 // reader uses (NetCordML/rally/flight.py), to draw the way between two hits.
 const G = 9.81;
-const FALLS = 6.8; // m/s: the speed at which a shuttle falls when nothing else moves it
+const FALLS = 6.7; // m/s: the speed at which a shuttle falls when nothing else moves it
 const DRAG = G / FALLS ** 2;
 const STEP = 1 / 120; // s
 

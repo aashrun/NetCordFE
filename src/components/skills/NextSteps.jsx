@@ -18,7 +18,7 @@ export function Exercise({ exercise, className }) {
 }
 
 // The three things that would help most, each with a picture, the strokes that show it, and an exercise.
-export default function NextSteps({ steps, match, book, names, skills, see, onPick }) {
+export default function NextSteps({ steps, match, book, names, skills, see, onPick, exercises = true }) {
   if (!steps?.length) return null;
   const self = names.you === 'You';
   const open = (s) => (s.sort === 'body'
@@ -35,15 +35,13 @@ export default function NextSteps({ steps, match, book, names, skills, see, onPi
                 : <MissCourt book={book} proof={s.proof} className="mx-auto h-[230px] print:h-[130px]" />}
               <span className="numbers absolute left-4 top-4 flex h-9 w-9 items-center justify-center rounded-full bg-brand text-lg text-brand-foreground print:left-0 print:top-0 print:h-6 print:w-6 print:text-sm">{i + 1}</span>
               {s.proof.length > 0 && (
-                <span className="absolute bottom-3 right-3 flex h-10 items-center gap-2 rounded-full bg-foreground px-4 text-[14px] font-bold text-background transition-transform group-hover:scale-105 print:hidden">
-                  <Play className="h-3.5 w-3.5 fill-current" /> See it
-                </span>
+                <span className="absolute right-3 top-3.5 flex h-10 w-10 items-center justify-center rounded-full bg-foreground text-background transition-transform group-hover:scale-110 print:hidden"><Play className="ml-0.5 h-4 w-4 fill-current" /></span>
               )}
             </button>
             <div className="flex flex-1 flex-col p-5 print:px-0 print:py-2">
               <h3 className="display-title text-[23px] text-foreground print:text-base">{s.title}</h3>
               <p className="mb-4 mt-2 text-[16px] leading-7 text-foreground/85 print:mb-2 print:text-[11px] print:leading-4">{s.say}</p>
-              <Exercise exercise={s.exercise} className="mt-auto" />
+              {exercises && <Exercise exercise={s.exercise} className="mt-auto" />}
             </div>
           </li>
         ))}

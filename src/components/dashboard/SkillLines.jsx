@@ -34,7 +34,7 @@ export default function SkillLines({ matches, picked, onPick }) {
   const [lo, hi] = [Math.min(20, ...rows.flatMap((m) => Object.values(m.level).filter((v) => v != null).map((v) => Math.floor(v / 10) * 10))), 100];
   const y = (v) => TOP + ((hi - v) / (hi - lo)) * (H - TOP - LOW);
   const lines = SKILLS.map((name) => ({ name, at: rows.map((m, i) => (m.level[name] == null ? null : [x(i), y(m.level[name]), m.level[name]])) })).filter((l) => l.at.some(Boolean));
-  const ends = spread(lines.map((l) => { const e = l.at.findLast(Boolean); return { name: l.name, x: e[0], y: e[1] }; }), 19);
+  const ends = spread(lines.map((l) => { const e = l.at.findLast(Boolean); return { name: l.name, x: e[0], y: e[1], from: e[1] }; }), 19);
   const faint = (name) => picked && picked !== name;
   const every = Math.ceil(rows.length / Math.max(2, Math.floor((wide - left - right) / 76)));
   const move = (e) => {
@@ -64,7 +64,7 @@ export default function SkillLines({ matches, picked, onPick }) {
           </g>
         ))}
         {!small && ends.map((e) => <text key={e.name} x={wide - right + 14} y={e.y + 4.5} fontSize="14" fontWeight="600" opacity={faint(e.name) ? 0.3 : 1} fill="hsl(var(--foreground))">{SKILL[e.name].title}</text>)}
-        {!small && ends.map((e) => <circle key={e.name} cx={wide - right + 7} cy={e.y} r="3.5" opacity={faint(e.name) ? 0.3 : 1} fill={colour(e.name)} />)}
+        {!small && ends.map((e) => <path key={e.name} d={`M${e.x + 6},${e.from}L${wide - right + 11},${e.y}`} stroke={colour(e.name)} strokeWidth="1.4" opacity={faint(e.name) ? 0.2 : 0.8} />)}
       </svg>
       {over != null && (
         <div className="pointer-events-none absolute top-2 z-10 w-[218px] rounded-xl border border-border bg-background p-3 shadow-xl" style={{ left: Math.max(0, Math.min(wide - 218, x(over) + (x(over) > wide / 2 ? -232 : 14))) }}>

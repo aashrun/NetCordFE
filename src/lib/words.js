@@ -73,6 +73,9 @@ export function day(date) {
 export const fullDate = (date) =>
   new Date(date).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
 
+// "2026-12-24": how a day is written in a form
+export const isoDay = (date) => { const d = new Date(date); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
+
 export const shortDay = (date) => new Date(date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
 
 // When a match was played; when nobody said so, the day it was put in.

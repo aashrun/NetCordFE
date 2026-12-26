@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react';
 import { cn } from '../../lib/utils.js';
 import { STROKE_OPTIONS, clock, plural } from '../../lib/words.js';
+import { useAccess } from '../../lib/access.jsx';
 import { correctShotStroke } from '../../lib/api.js';
 
 // Every shot of every rally. Correcting a name here is also what the stroke
 // model learns from (Lab, "Shot names").
 export default function ShotByShot({ match, names }) {
+  const { owner } = useAccess();
   const [shots, setShots] = useState(null);
   const [fixes, setFixes] = useState(match.strokeCorrections || {});
   const url = match.artifacts?.shots;
@@ -48,7 +50,7 @@ export default function ShotByShot({ match, names }) {
                     </button>
                     <span className={cn('h-2.5 w-2.5 shrink-0 rounded-full', s.player === side ? 'bg-you' : 'bg-them')} title={s.player === side ? names.you : names.them} />
                     <select
-                      value={fix ?? s.stroke}
+                      value={fix ?? s.stroke} disabled={!owner}
                       onChange={(e) => setStroke(rally.id, s.idx, e.target.value === s.stroke ? null : e.target.value)}
                       aria-label={`Name of shot ${s.idx + 1} in rally ${i + 1}`}
                       className={cn('min-w-0 flex-1 rounded border bg-transparent py-0.5 text-sm font-medium text-foreground', fix ? 'border-brand-ink' : 'border-transparent hover:border-border')}

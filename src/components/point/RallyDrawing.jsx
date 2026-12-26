@@ -1,7 +1,10 @@
 import { useMemo, useRef, useState } from 'react';
+import Mannequin, { Shadow } from '../body/Mannequin.jsx';
 import { camera, Player } from '../court/CourtView.jsx';
 import { COURT_L, COURT_W, LINES, NET_Y } from '../court/CourtLines.jsx';
+import { P, bodyAt } from '../../lib/body.js';
 import { path } from '../../lib/flight.js';
+import { useFilm } from '../../lib/useStroke.js';
 import { useVideoTime } from '../../lib/useVideoTime.js';
 
 const W = 680;
@@ -41,36 +44,37 @@ function places(strokes, i, k) {
   return s.by === 'you' ? { you: here, them: there } : { you: there, them: here };
 }
 
-// The whole rally in the air, worked out from the video. It runs along with the video; drag it to
-// look from another side. `show`: the stroke somebody points at.
-export default function RallyDrawing({ point, video, fps, show = null }) {
+// The whole rally in the air, worked out from the video, with both players as they moved. It runs along with
+// the video; drag it to look from another side. `show`: the stroke somebody points at.
+export default function RallyDrawing({ match, point, video, fps, show = null }) {
   const [turn, setTurn] = useState(START);
   const drag = useRef(null);
   const cam = useMemo(() => eye(turn), [turn]);
   const { strokes, ending } = point;
+  const film = useFilm(match, point.id);
   const ways = useMemo(() => strokes.map((s) => s.flights.flatMap((f) => path(f, fps))), [strokes, fps]);
   const lines = useMemo(() => ways.map((w) => line(cam, w)), [ways, cam]);
   // no more air above the court than this rally needs
   const top = useMemo(() => Math.max(0, Math.min(120, eye(0).at([COURT_W / 2, NET_Y, Math.max(2, ...ways.flat().map((p) => p[2]))])[1] - 45)), [ways]);
   const last = strokes.length - 1;
 
-  // The stroke that is in the air at this moment of the video, and how far it has come.
-  const moving = useVideoTime(video, (t) => {
-    if (!strokes.length || t < strokes[0].t - 0.02 || t > point.endSec + 0.8) return -1;
-    let i = last;
-    while (i > 0 && strokes[i].t > t + 0.01) i -= 1;
-    return i + Math.min(0.999, Math.max(0, (t - strokes[i].t) / Math.max(0.1, strokes[i].sec)));
-  });
+  // The moment of the video, picture by picture; the stroke that is in the air then, and how far it has come.
+  const sec = useVideoTime(video, (t) => (!strokes.length || t < strokes[0].t - 0.02 || t > point.endSec + 0.8 ? null : Math.round(t * 30) / 30));
   if (!strokes.length) return null;
 
-  const now = show ?? (moving >= 0 ? Math.floor(moving) : null);
-  const k = show != null || moving < 0 ? 0 : moving - Math.floor(moving);
+  const now = show ?? (sec == null ? null : Math.max(0, strokes.findLastIndex((s) => s.t <= sec + 0.02)));
+  const k = show != null || sec == null ? 0 : Math.min(0.999, Math.max(0, (sec - strokes[now].t) / Math.max(0.1, strokes[now].sec)));
   const way = now != null ? ways[now] : null;
   const shuttle = show == null && way?.length ? way[Math.min(way.length - 1, Math.round(k * (way.length - 1)))] : null;
   const stand = places(strokes, now ?? last, k);
   const land = ending.land && [ending.land[0], ending.land[1], 0];
   const cross = land && cam.at(land);
-  const order = ['you', 'them'].filter((who) => stand[who]).sort((a, b) => cam.depth([...stand[b], 0]) - cam.depth([...stand[a], 0]));
+  const far = match.playerSide === 'far';
+  const when = show == null && sec != null ? sec : strokes[now ?? last].t;
+  const people = ['you', 'them'].map((who) => {
+    const pose = film ? bodyAt(film, (who === 'you') === far ? 'far' : 'near', when, far) : null;
+    return { who, pose, at: pose ? [(pose[P.hipL][0] + pose[P.hipR][0]) / 2, (pose[P.hipL][1] + pose[P.hipR][1]) / 2] : stand[who] };
+  }).filter((p) => p.at).sort((a, b) => cam.depth([...b.at, 0]) - cam.depth([...a.at, 0]));
 
   return (
     <svg
@@ -84,7 +88,9 @@ export default function RallyDrawing({ point, video, fps, show = null }) {
       {lines.map((d, i) => (
         <path key={i} d={d} fill="none" stroke={COLOUR[strokes[i].by]} strokeWidth={now == null && i === last ? 2.6 : 1.5} strokeLinecap="round" opacity={now == null ? (i === last ? 1 : 0.4) : i < now ? 0.32 : i > now ? 0.08 : 0} />
       ))}
-      {order.map((who) => <Player key={who} cam={cam} x={stand[who][0]} y={stand[who][1]} colour={who} />)}
+      {people.map(({ who, pose, at }) => (pose
+        ? <g key={who}><Shadow cam={cam} pose={pose} /><Mannequin cam={cam} pose={pose} colour={COLOUR[who]} /></g>
+        : <Player key={who} cam={cam} x={at[0]} y={at[1]} colour={who} />))}
       {(now == null || now === last) && cross && (
         <path d={`M${cross[0] - 6},${cross[1] - 4}l12,8m0,-8l-12,8`} stroke={ending.mistake ? 'hsl(var(--danger))' : 'hsl(var(--foreground))'} strokeWidth="2.6" strokeLinecap="round" />
       )}

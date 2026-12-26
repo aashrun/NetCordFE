@@ -4,6 +4,7 @@ import { Button } from '../ui/button.jsx';
 import FixPoint from './FixPoint.jsx';
 import RallyDrawing from './RallyDrawing.jsx';
 import ToAndFro from './ToAndFro.jsx';
+import { useAccess } from '../../lib/access.jsx';
 import { howItEnded } from '../../lib/book.js';
 import { useVideoTime } from '../../lib/useVideoTime.js';
 import { inSentence, plural } from '../../lib/words.js';
@@ -23,6 +24,7 @@ function Step({ to, onPick, label, children }) {
 
 // "What happened at 14-16?": how it ended, the rally in the air, and every stroke to and fro.
 export default function PointSheet({ match, book, point, names, video, onPick, onPlay, onSeek, onFixed }) {
+  const { owner } = useAccess();
   const [hover, setHover] = useState(null);
   const { strokes } = point;
   const active = useVideoTime(video, (t) => (t < (strokes[0]?.t ?? Infinity) - 0.05 || t > point.endSec + 0.8 ? null : strokes.findLast((s) => s.t <= t + 0.03)?.n ?? null));
@@ -53,7 +55,7 @@ export default function PointSheet({ match, book, point, names, video, onPick, o
       {strokes.length > 0 ? (
         <div className="mt-6 grid gap-x-8 gap-y-6 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
           <div className="min-w-0">
-            <RallyDrawing key={point.id} point={point} video={video} fps={match.meta?.fps || 30} show={hover} />
+            <RallyDrawing key={point.id} match={match} point={point} video={video} fps={match.meta?.fps || 30} show={hover} />
             <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-3">
               <Button variant="outline" className="h-10 rounded-full px-5" onClick={() => onPlay(point)}><Play className="fill-current" /> Play it</Button>
               <p className="text-[13px] leading-5 text-muted-foreground">It runs along with the video. Drag it to look from another side.</p>
@@ -66,7 +68,7 @@ export default function PointSheet({ match, book, point, names, video, onPick, o
       ) : (
         <p className="mt-6 text-[15px] text-muted-foreground">We could not follow the shuttle in this rally.</p>
       )}
-      <div className="mt-6"><FixPoint key={point.id} match={match} point={point} names={names} onFixed={onFixed} /></div>
+      {owner && <div className="mt-6"><FixPoint key={point.id} match={match} point={point} names={names} onFixed={onFixed} /></div>}
     </div>
   );
 }

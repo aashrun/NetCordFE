@@ -28,7 +28,7 @@ export default function SkillsCard({ progress, self }) {
         </p>
       </div>
 
-      <ul className={cn('mt-5 grid gap-2', lines ? 'grid-cols-2 sm:grid-cols-3' : 'grid-cols-2 sm:grid-cols-3')}>
+      <ul className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-3">
         {SKILLS.map((name) => {
           const { now, change } = skills[name] || {};
           const g = grade(now?.points);
@@ -36,15 +36,15 @@ export default function SkillsCard({ progress, self }) {
             <li key={name}>
               <button
                 type="button" disabled={!lines || !now} aria-pressed={picked === name} onClick={() => setPicked(picked === name ? null : name)}
-                className={cn('flex h-full w-full items-center gap-3 rounded-xl border px-3 py-2.5 text-left transition-colors disabled:cursor-default', picked === name ? 'border-foreground bg-muted' : 'border-border enabled:hover:border-foreground/50', !lines && 'border-transparent px-0')}
+                className={cn('flex h-full w-full items-center gap-1.5 rounded-xl border px-2 py-2.5 text-left sm:gap-3 sm:px-3 transition-colors disabled:cursor-default', picked === name ? 'border-foreground bg-muted' : 'border-border enabled:hover:border-foreground/50', !lines && 'border-transparent px-0')}
               >
-                {lines ? <span className="h-8 w-1.5 shrink-0 rounded-full" style={{ background: `var(--line-${name})` }} /> : <Ring points={now?.points} size={64} />}
+                {lines ? <span className="h-7 w-1.5 shrink-0 rounded-full sm:h-8" style={{ background: `var(--line-${name})` }} /> : <Ring points={now?.points} size={64} />}
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[15px] font-bold leading-5 text-foreground">{SKILL[name].title}</span>
-                  <span className={cn('block truncate text-[13px] font-semibold leading-5', TONE[g.tone].text)}>{now ? g.word : 'not enough yet'}</span>
+                  <span className="block truncate text-[13px] font-bold leading-5 text-foreground sm:text-[15px]">{SKILL[name].title}</span>
+                  <span className={cn('truncate text-[13px] font-semibold leading-5', TONE[g.tone].text, lines ? 'hidden sm:block' : 'block')}>{now ? g.word : 'not enough yet'}</span>
                 </span>
                 {lines && (
-                  <span className="numbers flex shrink-0 items-center gap-1 text-[22px] text-foreground">
+                  <span className="numbers flex shrink-0 items-center gap-0.5 text-[20px] text-foreground sm:gap-1 sm:text-[22px]">
                     {change?.way > 0 && <ArrowUp className="h-4 w-4 text-success" strokeWidth={3} aria-label="better" />}
                     {change?.way < 0 && <ArrowDown className="h-4 w-4 text-danger" strokeWidth={3} aria-label="worse" />}
                     {now?.points ?? '–'}

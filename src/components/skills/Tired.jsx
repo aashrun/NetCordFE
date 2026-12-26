@@ -15,7 +15,7 @@ export default function Tired({ skill }) {
     return <p className="border-t border-border pt-4 text-[16px] leading-7 text-foreground/85">That takes a longer match: at least 21 rallies in one video, better a whole game to 21 or two.</p>;
   }
   return (
-    <div className="grid gap-x-10 gap-y-8 border-t border-border pt-5 lg:grid-cols-3 print:grid-cols-3">
+    <div className={cn('grid gap-x-10 gap-y-8 border-t border-border pt-5', { 2: 'lg:grid-cols-2 print:grid-cols-2', 3: 'lg:grid-cols-3 print:grid-cols-3' }[parts.length])}>
       {parts.map((p) => (
         <div key={p.key} className="keep-together">
           <h4 className="text-[17px] font-bold text-foreground">{p.title}</h4>
@@ -32,7 +32,7 @@ export default function Tired({ skill }) {
           </ul>
         </div>
       ))}
-      <p className="text-[13px] leading-5 text-muted-foreground lg:col-span-3 print:col-span-3">Red: clearly worse when tired. Green: clearly better. Grey: no difference that could not be chance.</p>
+      <p className="text-[13px] leading-5 text-muted-foreground col-span-full">Red: clearly worse when tired. Green: clearly better. Grey: no difference that could not be chance.</p>
     </div>
   );
 }

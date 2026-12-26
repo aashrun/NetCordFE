@@ -1,13 +1,12 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Check, Dumbbell, Pencil, Play, TrendingDown, TrendingUp, Users } from 'lucide-react';
+import { Check, ChevronDown, Dumbbell, Pencil, Play, TrendingDown, TrendingUp, Users } from 'lucide-react';
 import { Button } from '../ui/button.jsx';
-import { choosePlan, tickPlan } from '../../lib/api.js';
+import { useAccess } from '../../lib/access.jsx';
+import { choosePlan } from '../../lib/api.js';
 import { told } from '../../lib/skills.js';
 import { cn } from '../../lib/utils.js';
-import { plural } from '../../lib/words.js';
-
-const today = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
+import { isoDay, plural } from '../../lib/words.js';
 
 const STATE = {
   better: { text: 'Getting better', look: 'text-success', icon: TrendingUp },
@@ -24,7 +23,7 @@ function Week({ days }) {
       {Array.from({ length: 7 }, (_, i) => {
         const d = new Date(now);
         d.setDate(d.getDate() - (6 - i));
-        const key = new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+        const key = isoDay(d);
         return <span key={key} title={d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })} className={cn('h-2.5 w-2.5 rounded-full', days.includes(key) ? 'bg-brand-ink' : 'bg-foreground/15')} />;
       })}
     </span>
@@ -32,8 +31,10 @@ function Week({ days }) {
 }
 
 function Item({ item, n, playerId, onChange }) {
+  const { matchPath, tickPlan } = useAccess();
   const [busy, setBusy] = useState(false);
-  const day = today();
+  const [open, setOpen] = useState(n === 1);
+  const day = isoDay(new Date());
   const done = item.days.includes(day);
   const s = STATE[item.state] || STATE.waiting;
   const m = item.measure;
@@ -49,7 +50,7 @@ function Item({ item, n, playerId, onChange }) {
           <div className="flex items-start justify-between gap-3">
             <h3 className="text-[19px] font-bold leading-8 text-foreground">{item.title}</h3>
             {item.match && item.proof > 0 && (
-              <Link to={`/matches/${item.match}?see=${item.key}`} aria-label={`See it: ${item.title}`} className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-border text-foreground hover:border-foreground print:hidden"><Play className="ml-0.5 h-3.5 w-3.5 fill-current" /></Link>
+              <Link to={`${matchPath(item.match)}?see=${item.key}`} aria-label={`See it: ${item.title}`} className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-border text-foreground hover:border-foreground print:hidden"><Play className="ml-0.5 h-3.5 w-3.5 fill-current" /></Link>
             )}
           </div>
           {m && (
@@ -60,9 +61,12 @@ function Item({ item, n, playerId, onChange }) {
           )}
           {item.exercise && (
             <div className="mt-2.5">
-              <p className="flex items-center gap-2 text-[15px] font-bold text-foreground"><Dumbbell className="h-4 w-4 text-brand-ink" strokeWidth={2.4} />{item.exercise.title}</p>
-              <p className="mt-0.5 text-[15px] leading-6 text-foreground/85">{item.exercise.how}</p>
-              <p className="mt-1 flex items-center gap-1.5 text-[14px] font-semibold text-foreground">{item.exercise.much}{item.exercise.with === 'partner' && <span className="flex items-center gap-1 font-normal text-muted-foreground"><Users className="ml-1 h-3.5 w-3.5" /> with a partner</span>}</p>
+              <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="group flex w-full items-center gap-2 text-left text-[15px] font-bold text-foreground">
+                <Dumbbell className="h-4 w-4 shrink-0 text-brand-ink" strokeWidth={2.4} />
+                <span className="min-w-0 flex-1">{item.exercise.title}<span className="font-normal text-muted-foreground">, {item.exercise.much}</span></span>
+                <ChevronDown className={cn('h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:text-foreground', open && 'rotate-180')} />
+              </button>
+              {open && <p className="mt-1.5 text-[15px] leading-6 text-foreground/85">{item.exercise.how}{item.exercise.with === 'partner' && <span className="ml-1.5 inline-flex items-center gap-1 text-muted-foreground"><Users className="h-3.5 w-3.5" /> with a partner</span>}</p>}
             </div>
           )}
           <div className="mt-3 flex items-center gap-3.5 print:hidden">
@@ -111,6 +115,7 @@ function Choose({ plan, onSave, onCancel }) {
 
 // Three things to work on, with their exercises, and the days they were done.
 export default function TrainingPlan({ plan, player, onChange }) {
+  const { owner } = useAccess();
   const [choosing, setChoosing] = useState(false);
   if (!plan.items.length) return null;
   const save = async (keys) => { onChange(await choosePlan(player.id, keys)); setChoosing(false); };
@@ -118,7 +123,7 @@ export default function TrainingPlan({ plan, player, onChange }) {
     <section className="rounded-2xl bg-background p-6 sm:p-7">
       <div className="mb-5 flex items-center justify-between gap-4">
         <h2 className="display-title text-[22px] text-foreground">Work on this</h2>
-        {!choosing && <button type="button" onClick={() => setChoosing(true)} className="flex items-center gap-1.5 text-[14px] font-semibold text-muted-foreground hover:text-foreground print:hidden"><Pencil className="h-3.5 w-3.5" /> Change</button>}
+        {owner && !choosing && <button type="button" onClick={() => setChoosing(true)} className="flex items-center gap-1.5 text-[14px] font-semibold text-muted-foreground hover:text-foreground print:hidden"><Pencil className="h-3.5 w-3.5" /> Change</button>}
       </div>
       {choosing ? <Choose plan={plan} onSave={save} onCancel={() => setChoosing(false)} /> : (
         <ol>{plan.items.map((i, k) => <Item key={i.key} item={i} n={k + 1} playerId={player.id} onChange={onChange} />)}</ol>

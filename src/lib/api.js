@@ -139,11 +139,12 @@ export async function getFrame(id) {
 
 // Sends the video. `onProgress` gets the share that has arrived (0-1); fetch
 // cannot tell, so this one uses XMLHttpRequest. Returns { promise, cancel }.
-export function uploadMatch({ file, title, playerId, playerSide, pickedAt, analysisSubject, focusLabel, quickTest, score }, onProgress) {
+export function uploadMatch({ file, title, playedAt, playerId, playerSide, pickedAt, analysisSubject, focusLabel, quickTest, score }, onProgress) {
   const form = new FormData();
   // the text fields first: the server can then refuse before the whole video is there
   form.append('playerId', playerId);
   if (title) form.append('title', title);
+  if (playedAt) form.append('playedAt', playedAt);
   if (playerSide) form.append('playerSide', playerSide);
   if (pickedAt != null) form.append('pickedAt', String(pickedAt));
   if (analysisSubject) form.append('analysisSubject', analysisSubject);
@@ -264,3 +265,21 @@ export const runTestingWorkspace = (matchId, stage, experimentId) =>
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
   });
+
+// Links for people without an account (NetCordBE/Controllers/shareController.js). parts: what is shown next to the summary.
+export const listShares = (playerId) => apiFetch(`/api/players/${playerId}/shares`);
+export const createShare = (playerId, share) => send(`/api/players/${playerId}/shares`, 'POST', share);
+export const changeShare = (playerId, id, parts) => send(`/api/players/${playerId}/shares/${id}`, 'PATCH', { parts });
+export const deleteShare = (playerId, id) => apiFetch(`/api/players/${playerId}/shares/${id}`, { method: 'DELETE' });
+
+// ... and what such a link opens. Nobody is signed in here.
+async function openFetch(path, options) {
+  const res = await fetch(path, options);
+  const body = await parseJson(res).catch(() => null);
+  if (!res.ok) throw new Error(normalizeError(body, 'This page could not be opened.'));
+  return body;
+}
+export const getShared = (token) => openFetch(`/api/shared/${token}`);
+export const getSharedMatch = (token, matchId) => openFetch(`/api/shared/${token}/matches/${matchId}`);
+export const tickSharedPlan = (token, key, day, done) =>
+  openFetch(`/api/shared/${token}/plan/${key}/day`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ day, done }) });
