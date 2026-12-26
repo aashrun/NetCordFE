@@ -50,7 +50,7 @@ function AtTheBack({ back, who }) {
 
 function Player({ who, book, names, onPick }) {
   const { style, level } = book.players[who];
-  const { box, base, dives, racketHand, atTheBack } = style;
+  const { box, dives, racketHand, atTheBack } = style;
   const self = who === 'you' && names.you === 'You';
   const they = self ? 'you' : 'they';
   return (
@@ -65,7 +65,6 @@ function Player({ who, book, names, onPick }) {
           <ul>
             {box.share != null && <Line value={percent(box.share)}>of the time {they} waited right behind the T after a shot to the net ({box.inBox} of {box.waits}).<Best level={level} name="box" /></Line>}
             {box.middleShare != null && <Line value={percent(box.middleShare)}>of the shots with time to choose went through the middle ({box.toMiddle} of {box.shots}).<Best level={level} name="middle" /></Line>}
-            {base && <Line value={percent(base.back)}>of the time {they} were back within a metre of {self ? 'your' : 'their'} base, {base.depth.toFixed(1)} m from the net.<Best level={level} name="back" /></Line>}
             <Line value={dives.length}>{dives.length === 1 ? 'dive.' : 'dives.'}{dives.length > 0 && <PointChips className="mt-1.5" ids={dives.map((d) => d.point)} book={book} onPick={onPick} />}</Line>
           </ul>
           <AtTheBack back={atTheBack} who={who} />
