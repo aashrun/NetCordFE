@@ -8,7 +8,7 @@ const LESS = { endurance: 'needs a longer match', grip: 'see where' };
 export default function SixSkills({ skills, names, onOpen }) {
   const self = names.you === 'You';
   return (
-    <Section title="Six skills" sub={`The notch on every ring is the middle of the world’s best${skills.best ? `: ${skills.best.players} players, measured the same way` : ''}.`}>
+    <Section title="Six skills" sub={`How ${self ? 'you move and hit, not how strong a player you are' : 'the body moves and hits, not how strong the player is'}. The notch on every ring is the middle of ${skills.best ? `${skills.best.players} of ` : ''}the world’s best.`}>
       <ul className="keep-together grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6 print:grid-cols-6 print:gap-1">
         {SKILLS.map((name) => {
           const s = skills.you?.skills?.[name];

@@ -62,6 +62,7 @@ function Item({ item, n, playerId, onChange }) {
               {s.text && <span className={cn('ml-2 inline-flex items-center gap-1 font-semibold', s.look)}>{s.icon && <s.icon className="h-4 w-4" />}{s.text}</span>}
             </p>
           )}
+          {item.seen?.of > 1 && <p className="text-[14px] text-muted-foreground">Found in {item.seen.in === item.seen.of ? (item.seen.of === 2 ? 'both' : `all ${item.seen.of}`) : `${item.seen.in} of ${item.seen.of}`} matches</p>}
           {item.exercise && (
             <div className="mt-2.5">
               <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="group flex w-full items-center gap-2 text-left text-[15px] font-bold text-foreground">

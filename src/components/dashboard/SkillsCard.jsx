@@ -19,7 +19,7 @@ export default function SkillsCard({ progress, self }) {
         <div>
           <h2 className="display-title text-[22px] text-foreground">Six skills</h2>
           <p className="mt-1.5 text-[15px] text-muted-foreground">
-            {picked ? SKILL[picked].text : lines ? `After every match, from 0 to 100. Tap a skill to follow it.` : `From the second match on you see here how ${self ? 'you change' : 'they change'}.`}
+            {picked ? SKILL[picked].text : `How ${self ? 'you move and hit, not how strong a player you are' : 'the body moves and hits, not how strong the player is'}. ${lines ? 'Tap a skill to follow it.' : `From the second match on you see here how ${self ? 'you change' : 'they change'}.`}`}
           </p>
         </div>
         <p className="flex items-center gap-2.5 text-[14px] text-muted-foreground" title="The more matches, the surer these numbers are">
