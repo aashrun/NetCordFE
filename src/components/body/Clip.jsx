@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { loadLive, placesOf } from '../../lib/live.js';
 import { cn } from '../../lib/utils.js';
 
@@ -8,7 +8,16 @@ const MOST = 5.5;             // times larger than the video, no more: it only g
 const middle = (a) => [...a].sort((x, y) => x - y)[Math.floor(a.length / 2)];
 
 // A piece of the video with the picture going along with one player, large enough to see what they do.
-export default function Clip({ ref, src, live, side, zero, from, to, t, shape = 1, className, children }) {
+export default function Clip({ ref, src, live, side, zero, from, to, t, className, children }) {
+  const box = useRef(null);
+  const [shape, setShape] = useState(1);                                                   // of the box: width / height
+  useLayoutEffect(() => {
+    const look = () => { const { clientWidth: w, clientHeight: h } = box.current; if (w && h) setShape(w / h); };
+    look();
+    const eye = new ResizeObserver(look);
+    eye.observe(box.current);
+    return () => eye.disconnect();
+  }, []);
   const [places, setPlaces] = useState(null);
   const [wide, setWide] = useState(16 / 9);
   useEffect(() => {
@@ -32,7 +41,7 @@ export default function Clip({ ref, src, live, side, zero, from, to, t, shape = 
   const left = Math.min(0, Math.max(1 - w, 0.5 - at.x * w));
   const top = Math.min(0, Math.max(1 - h, 0.5 - at.y * h));
   return (
-    <div className={cn('relative overflow-hidden rounded-xl bg-black', className)} style={{ aspectRatio: shape }}>
+    <div ref={box} className={cn('relative overflow-hidden rounded-xl bg-black', className)}>
       <video
         ref={ref} src={src} muted playsInline preload="auto" tabIndex={-1} className="absolute max-w-none"
         onLoadedMetadata={(e) => { setWide(e.currentTarget.videoWidth / e.currentTarget.videoHeight || 16 / 9); e.currentTarget.currentTime = Math.max(0, zero + from); }}

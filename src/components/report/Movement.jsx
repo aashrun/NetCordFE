@@ -1,3 +1,4 @@
+import Section from './Section.jsx';
 import WhereTheyStood from '../court/WhereTheyStood.jsx';
 import { cn } from '../../lib/utils.js';
 import { howLong, plural } from '../../lib/words.js';
@@ -36,7 +37,8 @@ function Fact({ label, value, unit, note, children }) {
   );
 }
 
-export default function ReportHead({ match, report, names }) {
+// How far, how fast and where on the court: both players next to each other.
+export default function Movement({ match, report, names }) {
   const f = report.facts;
   const players = match.stats?.players || [];
   const side = match.playerSide || 'near';
@@ -54,12 +56,10 @@ export default function ReportHead({ match, report, names }) {
     : null;
 
   return (
-    <div className="grid gap-x-14 gap-y-10 lg:grid-cols-[minmax(0,1fr)_360px] print:grid-cols-[minmax(0,1fr)_250px] print:gap-x-8">
+    <Section title="On the court" sub="How far and how fast, and where the time was spent.">
+    <div className="grid gap-x-14 gap-y-10 lg:grid-cols-[minmax(0,1fr)_340px] print:grid-cols-[minmax(0,1fr)_230px] print:gap-x-8">
       <div className="min-w-0">
-        <p className="rise display-title max-w-[17ch] text-balance text-[38px] text-foreground sm:text-[52px] print:text-[34px]">
-          {report.headline}
-        </p>
-        <div className="mt-9 grid gap-x-10 gap-y-7 sm:grid-cols-2 print:mt-6 print:grid-cols-2 print:gap-y-5">
+        <div className="grid gap-x-10 gap-y-7 sm:grid-cols-2 print:grid-cols-2 print:gap-y-5">
           {report.score.known && (
             <Fact label="Rallies won" value={report.score.won} unit={`of ${report.score.won + report.score.lost}`} note={onServe}>
               <Versus you={report.score.won} them={report.score.lost} unit="" names={names} />
@@ -89,10 +89,11 @@ export default function ReportHead({ match, report, names }) {
         </div>
       </div>
       <WhereTheyStood
-        className="mx-auto w-full max-w-[400px] lg:-mt-4 print:max-w-none"
+        className="mx-auto w-full max-w-[360px] lg:-mt-4 print:max-w-none"
         you={you} them={them} zones={report.zones} theirZones={report.theirZones}
         youName={names.you} theirName={names.them} turned={side === 'far'} inRallies={f.inRallies}
       />
     </div>
+    </Section>
   );
 }

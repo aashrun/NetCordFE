@@ -110,7 +110,20 @@ export const createPlayer = (payload) =>
 
 export const getPlayer = (id) => apiFetch(`/api/players/${id}`);
 
+const send = (path, method, body) => apiFetch(path, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+
+// A player over all matches: the six skills, what changed, the plan (NetCordBE/Helpers/training).
 export const getProgress = (id) => apiFetch(`/api/players/${id}/progress`);
+
+// All players of an academy next to each other.
+export const getBoard = () => apiFetch('/api/players/board');
+
+// keys: what the coach wants trained; null: NetCord chooses. Both answer with the new plan.
+export const choosePlan = (playerId, keys) => send(`/api/players/${playerId}/plan`, 'PUT', { keys });
+export const tickPlan = (playerId, key, day, done) => send(`/api/players/${playerId}/plan/${key}/day`, 'POST', { day, done });
+
+// { title, playedAt: 'YYYY-MM-DD' }: only what is in it changes
+export const editMatch = (id, change) => send(`/api/matches/${id}`, 'PATCH', change);
 
 export const listMatches = (playerId) =>
   apiFetch(`/api/matches${playerId ? `?playerId=${playerId}` : ''}`);

@@ -21,8 +21,9 @@ export const READING_STEPS = [
   { key: 'shuttle', title: 'Following the shuttle', text: 'It is tiny and fast. This takes the longest.', stages: ['follow_shuttle', 'browser_copy'] },
   { key: 'movement', title: 'Measuring the movement', text: 'From pixels to real metres on the court.', stages: ['open_match', 'court', 'view', 'court_check', 'players', 'our_shuttle'] },
   { key: 'rallies', title: 'Reading every rally', text: 'Stroke by stroke: the way of the shuttle through the air.', stages: ['first_look', 'read_rallies', 'ends'] },
-  { key: 'score', title: 'Keeping the score', text: 'The winner of a rally serves next. That is how we know who won it.', stages: ['score', 'book'] },
-  { key: 'report', title: 'Writing the report', text: 'In plain words.', stages: ['patterns', 'numbers', 'live', 'pictures', 'done'] },
+  { key: 'score', title: 'Keeping the score', text: 'The winner of a rally serves next. That is how we know who won it.', stages: ['score'] },
+  { key: 'body', title: 'Putting both players into 3D', text: 'Every stroke, joint by joint.', stages: ['bodies'] },
+  { key: 'report', title: 'Writing the report', text: 'Six skills, and what to work on.', stages: ['book', 'patterns', 'skills', 'numbers', 'live', 'pictures', 'done'] },
 ];
 const FIRST_AFTER = 3;         // the steps from here on only take minutes
 
@@ -71,6 +72,11 @@ export function day(date) {
 
 export const fullDate = (date) =>
   new Date(date).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+
+export const shortDay = (date) => new Date(date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+
+// When a match was played; when nobody said so, the day it was put in.
+export const playedOn = (match) => match.playedAt || match.createdAt;
 
 export const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 

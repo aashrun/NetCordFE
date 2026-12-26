@@ -40,7 +40,7 @@ function Racket({ cam, hand, hit, t, colour }) {
 
 // bodies: [{ key, pose, hit, colour, name, marked }] around the hips at the hit; they stand next to each other, or on top of
 // each other to compare. Drag to walk around them.
-export default function Stage({ bodies, t, turn, onTurn, together = false, mark = null, height = 430, className }) {
+export default function Stage({ bodies, t, turn, onTurn, together = false, mark = null, height = 430, still = false, className }) {
   const drag = useRef(null);
   const cam = useMemo(() => camera([AWAY * Math.sin(turn), AWAY * Math.cos(turn), HIGH], [0, 0, 1.12], bodies.length > 1 && !together ? 47 : 36, W, height), [turn, bodies.length, together, height]);
   const right = [Math.cos(turn), -Math.sin(turn)];                                    // to the right of whoever looks
@@ -52,9 +52,9 @@ export default function Stage({ bodies, t, turn, onTurn, together = false, mark 
   const order = together ? [...placed].reverse() : placed;
   return (
     <svg
-      viewBox={`0 0 ${W} ${height}`} className={`block w-full cursor-grab touch-pan-y select-none active:cursor-grabbing ${className || ''}`} role="img" aria-label={bodies.map((b) => b.name).join(' and ')}
-      onPointerDown={(e) => { drag.current = { x: e.clientX, turn }; e.currentTarget.setPointerCapture(e.pointerId); }}
-      onPointerMove={(e) => { if (drag.current) onTurn(drag.current.turn - (e.clientX - drag.current.x) / 130); }}
+      viewBox={`0 0 ${W} ${height}`} className={`block w-full select-none ${still ? '' : 'cursor-grab touch-pan-y active:cursor-grabbing'} ${className || ''}`} role="img" aria-label={bodies.map((b) => b.name).join(' and ')}
+      onPointerDown={still ? undefined : (e) => { drag.current = { x: e.clientX, turn }; e.currentTarget.setPointerCapture(e.pointerId); }}
+      onPointerMove={still ? undefined : (e) => { if (drag.current) onTurn(drag.current.turn - (e.clientX - drag.current.x) / 130); }}
       onPointerUp={() => { drag.current = null; }} onPointerCancel={() => { drag.current = null; }}
     >
       {(together ? placed.slice(0, 1) : placed).map((b) => <Floor key={b.key} cam={cam} x={b.x} y={b.y} />)}

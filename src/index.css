@@ -43,6 +43,13 @@
     /* Where bodies stand in 3D, and one of the best of the world next to you. */
     --stage: 130 15% 93%;
     --best: 32 12% 62%;
+    /* The six skills in charts, always the same colour for the same skill (checked for colour blindness). */
+    --line-reaction: #257de0;
+    --line-footwork: #f47230;
+    --line-technique: #00b894;
+    --line-grip: #f2a600;
+    --line-endurance: #ee7fac;
+    --line-deception: #6a4ce2;
   }
 
   .dark {
@@ -82,6 +89,12 @@
     --court-line: 140 14% 62%;
     --stage: 220 9% 11%;
     --best: 36 12% 80%;
+    --line-reaction: #338ced;
+    --line-footwork: #e76624;
+    --line-technique: #00a888;
+    --line-grip: #d28e05;
+    --line-endurance: #e24d8b;
+    --line-deception: #9887ef;
   }
 
   /* On paper every page is light, whatever the screen shows. */
@@ -111,6 +124,12 @@
       --court-line: 155 18% 45%;
       --stage: 0 0% 100%;
       --best: 32 12% 62%;
+      --line-reaction: #257de0;
+      --line-footwork: #f47230;
+      --line-technique: #00b894;
+      --line-grip: #f2a600;
+      --line-endurance: #ee7fac;
+      --line-deception: #6a4ce2;
     }
   }
 }
