@@ -80,7 +80,7 @@ export const PIPELINE_STAGES = [
     id: 8,
     navLabel: 'Strategy + summaries',
     title: 'Strategy and rally summaries',
-    summary: 'Freeze rally data and test the deterministic digest, repeated-pattern guardrails, and coach output.',
+    summary: 'Freeze rally data and test the deterministic digest and the repeated-pattern guardrails.',
     question: 'Is every tactical conclusion grounded in accurate rally evidence?',
     inputs: ['shots.json', 'points.json', 'stats.json', 'operator corrections'],
     outputs: ['claim audit', 'competing hypotheses', 'evidence requirements', 'publish gate'],

@@ -1,7 +1,7 @@
 // What the main pipeline has made of this stage, to compare with.
 export default function BaselinePreview({ stage, match }) {
   const artifacts = match?.artifacts || {};
-  const coachSummary = match?.aiInsights?.coach?.coachSummary || match?.aiInsights?.summary;
+  const summary = match?.aiInsights?.summary;
 
   if ([1, 2].includes(stage.id) && artifacts.thumb) {
     return <img src={artifacts.thumb} alt="Baseline reference frame" className="aspect-video w-full object-cover" />;
@@ -18,11 +18,11 @@ export default function BaselinePreview({ stage, match }) {
     );
   }
 
-  if (stage.id === 8 && coachSummary) {
+  if (stage.id === 8 && summary) {
     return (
       <div className="border-l-4 border-brand bg-brand-subtle/30 p-5">
         <span className="mono-label text-brand-subtle-foreground">Current production reference</span>
-        <p className="mt-3 text-sm leading-6 text-foreground">{coachSummary}</p>
+        <p className="mt-3 text-sm leading-6 text-foreground">{summary}</p>
       </div>
     );
   }
@@ -49,6 +49,6 @@ export default function BaselinePreview({ stage, match }) {
 export const hasBaseline = (stage, match) => Boolean(
   ([1, 2].includes(stage.id) && match?.artifacts?.thumb)
   || ([3, 4, 5, 6, 7].includes(stage.id) && match?.artifacts?.overlayVideo)
-  || (stage.id === 8 && (match?.aiInsights?.coach?.coachSummary || match?.aiInsights?.summary))
+  || (stage.id === 8 && match?.aiInsights?.summary)
   || (stage.id === 9 && (match?.artifacts?.heatmap || match?.artifacts?.movementTrail))
 );

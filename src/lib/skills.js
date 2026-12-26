@@ -6,7 +6,7 @@ export const SKILL = {
   technique: { title: 'Technique', text: 'What your body does when you hit, and while you wait.' },
   grip: { title: 'Grip', text: 'Which side of the racket you use where, and what comes of it.' },
   endurance: { title: 'Endurance', text: 'You against yourself: fresh and tired.' },
-  deception: { title: 'Deception', text: 'Who sends whom the wrong way.' },
+  deception: { title: 'Deception', text: 'Who fools whom, and how often.' },
 };
 
 // A number from 0 to 100 in one word. 73 is the middle of the world's best (NetCordML/skills/measure.py).

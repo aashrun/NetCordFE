@@ -61,9 +61,7 @@ export default function MatchDetail() {
     setTurning(true);
     setError(null);
     try {
-      const turned = await switchPlayer(id, match.playerSide === 'far' ? 'near' : 'far');
-      change(turned);
-      if (turned.noteComes) follow();
+      change(await switchPlayer(id, match.playerSide === 'far' ? 'near' : 'far'));
     } catch (e) {
       setError(e.message);
     }

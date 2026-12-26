@@ -15,7 +15,6 @@ import BodyTab from '../skills/BodyTab.jsx';
 import NextSteps from '../skills/NextSteps.jsx';
 import SixSkills from '../skills/SixSkills.jsx';
 import Strong from '../skills/Strong.jsx';
-import CoachNote from './CoachNote.jsx';
 import FavouriteShots from './FavouriteShots.jsx';
 import HowSure from './HowSure.jsx';
 import Movement from './Movement.jsx';
@@ -101,7 +100,6 @@ export default function Report({ match, paper = null, onRead, onChange, onCheck 
         {book && skills && <NextSteps steps={report.steps} match={match} book={book} names={names} skills={skills} see={setSeeing} onPick={show} exercises={paper !== 'player'} />}
         {skills && sees('skills') && paper !== 'player' && <SixSkills skills={skills} names={names} onOpen={openSkill} />}
         {skills && <Strong rows={skills.you?.strong} names={names} see={setSeeing} />}
-        <CoachNote match={match} />
         {paper === 'player' && book && skills && <TrainingSheet steps={report.steps} match={match} book={book} names={names} skills={skills} />}
       </>
     ),
