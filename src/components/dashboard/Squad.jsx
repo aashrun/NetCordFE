@@ -26,7 +26,7 @@ function Player({ p }) {
       <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-brand-subtle text-[15px] font-bold text-brand-subtle-foreground">{initials(p.name)}</span>
       <span className="min-w-0">
         <span className="block truncate text-[17px] font-bold leading-6 text-foreground">{p.name}</span>
-        <span className="block truncate text-[14px] leading-5 text-muted-foreground">{p.matches ? `${plural(p.matches, 'match', 'matches')}, ${day(p.last.date).replace(/^(Today|Yesterday)$/, (w) => w.toLowerCase())}` : p.older ? plural(p.older, 'older match', 'older matches') : 'No match yet'}</span>
+        <span className="block truncate text-[14px] leading-5 text-muted-foreground">{p.matches ? `${plural(p.matches, 'match', 'matches')}, ${day(p.last.date).replace(/^(Today|Yesterday)$/, (w) => w.toLowerCase())}` : p.reading ? `${plural(p.reading, 'match', 'matches')} being read` : p.older ? plural(p.older, 'older match', 'older matches') : 'No match yet'}</span>
       </span>
     </span>
   );
@@ -49,7 +49,7 @@ export default function Squad({ board }) {
                 <span className="grid grid-cols-3 gap-x-4 gap-y-4 sm:grid-cols-6 xl:contents">
                   {SKILLS.map((s) => <span key={s} className="min-w-0"><span className="mb-1 block truncate text-[13px] text-muted-foreground xl:hidden">{SKILL[s].title}</span><Cell skill={p.skills[s]} /></span>)}
                 </span>
-              ) : <span className="text-[15px] text-muted-foreground xl:col-span-6">{p.matches ? 'The six skills are not measured yet. Open a match and press “Work it out”.' : p.older ? 'Read by an older version. Open a match and choose “Read it again”.' : 'Add a match to see the six skills.'}</span>}
+              ) : <span className="text-[15px] text-muted-foreground xl:col-span-6">{p.matches ? 'The six skills are not measured yet. Open a match and press “Work it out”.' : p.reading ? 'The six skills come when the video is read.' : p.older ? 'Read by an older version. Open a match and choose “Read it again”.' : 'Add a match to see the six skills.'}</span>}
               <span className="min-w-0 text-[15px] font-semibold leading-5 text-foreground">{p.focus && <><span className="mr-1.5 font-normal text-muted-foreground xl:hidden">Works on</span>{p.focus.title}{p.days > 0 && <span className="block text-[13px] font-normal text-muted-foreground">trained on {plural(p.days, 'day')}</span>}</>}</span>
               <ArrowRight className="hidden h-5 w-5 text-muted-foreground transition-transform group-hover:translate-x-1 xl:block" />
             </Link>
