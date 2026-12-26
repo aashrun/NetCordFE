@@ -50,9 +50,11 @@ export default function Stage({ bodies, t, turn, onTurn, together = false, mark 
   const placed = bodies.map((b, i) => {
     // next to each other, or on top: then the hips are in one place all the time, and only the posture differs
     const off = together || bodies.length < 2 ? 0 : (i - (bodies.length - 1) / 2) * 2 * APART;
-    const [x, y] = together && i > 0 ? hips(bodies[0]).map((v, c) => v - hips(b)[c]) : [right[0] * off, right[1] * off];
+    const floor = [right[0] * off, right[1] * off];
+    // in a film they come running to the place of the hit; a still picture stands in the middle of its floor
+    const [x, y] = together && i > 0 ? hips(bodies[0]).map((v, c) => v - hips(b)[c]) : floor.map((v, c) => v - (still && b.pose ? hips(b)[c] : 0));
     const move = (p) => p && [p[0] + x, p[1] + y, p[2]];
-    return { ...b, x, y, pose: b.pose?.map(move), hit: move(b.hit) };
+    return { ...b, floor, pose: b.pose?.map(move), hit: move(b.hit) };
   });
   const order = together ? [...placed].reverse() : placed;
   return (
@@ -62,7 +64,7 @@ export default function Stage({ bodies, t, turn, onTurn, together = false, mark 
       onPointerMove={still ? undefined : (e) => { if (drag.current) onTurn(drag.current.turn - (e.clientX - drag.current.x) / 130); }}
       onPointerUp={() => { drag.current = null; }} onPointerCancel={() => { drag.current = null; }}
     >
-      {(together ? placed.slice(0, 1) : placed).map((b) => <Floor key={b.key} cam={cam} x={b.x} y={b.y} />)}
+      {(together ? placed.slice(0, 1) : placed).map((b) => <Floor key={b.key} cam={cam} x={b.floor[0]} y={b.floor[1]} />)}
       {order.map((b) => b.pose && (
         <g key={b.key}>
           <Shadow cam={cam} pose={b.pose} />
@@ -72,7 +74,7 @@ export default function Stage({ bodies, t, turn, onTurn, together = false, mark 
         </g>
       ))}
       {!together && placed.map((b) => {
-        const [x] = cam.at([b.x, b.y, 0]);
+        const [x] = cam.at([...b.floor, 0]);
         return <text key={b.key} x={x} y={height - (still ? 9 : 12)} textAnchor="middle" fontSize={still ? 27 : 17} fontWeight="700" fill="hsl(var(--foreground))">{b.name}</text>;
       })}
     </svg>
