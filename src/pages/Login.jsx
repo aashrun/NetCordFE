@@ -32,7 +32,7 @@ function LoginLayout({ loading, onSignIn, onCreateWorkspace }) {
         <div className="absolute right-20 top-24 h-[42%] w-px bg-white/18" />
         <div className="absolute bottom-28 left-10 right-20 h-px bg-brand/80" />
 
-        <img src="/NetCord-Logo.png" alt="NetCord" className="absolute left-8 top-8 h-24 w-auto object-contain" />
+        <img src="/logo.webp" alt="NetCord" className="absolute left-8 top-8 h-24 w-auto object-contain" />
 
         <div className="absolute bottom-10 left-8 max-w-md pr-8 text-white drop-shadow-[0_12px_32px_rgba(0,0,0,0.55)]">
           <h1 className="display-title text-balance text-5xl leading-[1.04] xl:text-6xl">

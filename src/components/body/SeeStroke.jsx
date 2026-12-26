@@ -5,7 +5,7 @@ import Stage from './Stage.jsx';
 import Dialog from '../ui/dialog.jsx';
 import { Button } from '../ui/button.jsx';
 import { scoreOf, strokeName } from '../../lib/book.js';
-import { told } from '../../lib/skills.js';
+import { toldRange } from '../../lib/skills.js';
 import { useSlowMotion } from '../../lib/useSlowMotion.js';
 import { useStroke } from '../../lib/useStroke.js';
 import { cn } from '../../lib/utils.js';
@@ -38,7 +38,7 @@ function CheckItem({ check: { row, yes, said }, on, onClick }) {
         <span className="block text-[15px] font-semibold leading-5 text-foreground">{row.name}</span>
         {said && (
           <span className="block text-[13px] leading-5 text-muted-foreground">
-            <span className="tabular-nums text-foreground/85">{said}</span> · the best {told(row.low, row.unit, row.digits)} to {told(row.high, row.unit, row.digits)}
+            <span className="tabular-nums text-foreground/85">{said}</span> · the best {toldRange(row.key, row)}
           </span>
         )}
       </span>

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Check } from 'lucide-react';
 import { COURT_L, COURT_W, CourtLines, LINES, NetLine } from '../court/CourtLines.jsx';
 import { cn } from '../../lib/utils.js';
-import { READING_STEPS, howLong, readingState } from '../../lib/words.js';
+import { READING_STEPS, howLong, isWaiting, readingState } from '../../lib/words.js';
 
 // How long it will still take, from how fast it went while this page was open.
 function useTimeLeft(percent, busy) {
@@ -26,7 +26,7 @@ const about = (sec) => (sec < 50 ? 'less than a minute' : `about ${howLong(Math.
 
 export default function Reading({ match }) {
   const { step, percent } = readingState(match);
-  const waiting = match.status === 'queued';
+  const waiting = isWaiting(match);
   const left = useTimeLeft(percent, !waiting);
   return (
     <div className="grid items-center gap-x-16 gap-y-10 md:grid-cols-[250px_minmax(0,1fr)]">

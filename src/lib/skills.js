@@ -61,7 +61,7 @@ export function skillsFor(raw, match) {
   return { you: raw.players[side], them: raw.players[side === 'near' ? 'far' : 'near'], films: new Set(raw.rallies || []), best: raw.best || null };
 }
 
-const COMMA = { s: 2 };
+const COMMA = { s: 2, 'm/s': 1 };
 // "0.43 s", "74°", "81 %", "1.18 × height"
 export function told(value, unit, digits = COMMA[unit] ?? 0) {
   if (value == null) return '–';
@@ -71,6 +71,20 @@ export function told(value, unit, digits = COMMA[unit] ?? 0) {
   if (unit === '% of height') return `${n}%`;
   if (unit === 'x height') return `${n}×`;
   return `${n} ${unit}`;
+}
+// Measures that lie on both sides of a line: the words for below it and for above it
+const LINE = { front_high: ['under the tape', 'over the tape'], over_front: ['behind', 'in front'] };
+// The number of a measure, and the words that belong to it: ["65 cm", "under the tape"], ["0.43 s", ""]
+export function toldOf(key, value, unit, digits) {
+  const words = LINE[key];
+  return words ? [told(Math.abs(value), unit, digits), words[value < 0 ? 0 : 1]] : [told(value, unit, digits), ''];
+}
+// Where most of the best are: "0.38 to 0.67 s", "49 to 72 cm", "14 cm behind to 8 cm in front"
+export function toldRange(key, { low, high, unit, digits }) {
+  const words = LINE[key];
+  if (words && low < 0 && high > 0) return `${told(-low, unit, digits)} ${words[0]} to ${told(high, unit, digits)} ${words[1]}`;
+  const [from, to] = words && low < 0 ? [-high, -low] : [low, high];
+  return `${Number(from).toFixed(digits ?? COMMA[unit] ?? 0)} to ${told(to, unit, digits)}`;
 }
 export const unitWords = (unit) => ({ 'x height': 'of your height', '% of height': 'of your height' }[unit] || '');
 export const rowOf = (player, key) => Object.values(player?.skills || {}).flatMap((s) => s.rows || []).find((r) => r.key === key) || null;

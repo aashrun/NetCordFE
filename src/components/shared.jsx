@@ -1,5 +1,5 @@
 import { cn } from '../lib/utils.js';
-import { STATUS, readingState } from '../lib/words.js';
+import { STATUS, isWaiting, readingState } from '../lib/words.js';
 
 export function PageHeader({ title, sub, children }) {
   return (
@@ -17,12 +17,13 @@ const DOT = { good: 'bg-success', warning: 'bg-warning', danger: 'bg-danger' };
 
 // The state of a match: a dot and plain words.
 export function StatusLine({ match, className }) {
-  const s = STATUS[match.status] || { label: match.status };
+  const waiting = isWaiting(match);
+  const s = STATUS[waiting ? 'queued' : match.status] || { label: match.status };
   const { percent } = readingState(match);
   return (
     <span className={cn('inline-flex items-center gap-2 text-sm font-semibold text-foreground', className)}>
-      <span className={cn('h-2 w-2 shrink-0 rounded-full', DOT[s.tone] || 'bg-brand-ink', s.busy && match.status !== 'queued' && 'animate-pulse')} />
-      {s.label}{s.busy && match.status !== 'queued' ? ` · ${percent}%` : ''}
+      <span className={cn('h-2 w-2 shrink-0 rounded-full', DOT[s.tone] || 'bg-brand-ink', s.busy && !waiting && 'animate-pulse')} />
+      {s.label}{s.busy && !waiting ? ` · ${percent}%` : ''}
     </span>
   );
 }

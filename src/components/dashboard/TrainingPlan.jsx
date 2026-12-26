@@ -4,7 +4,7 @@ import { Check, ChevronDown, Dumbbell, Pencil, Play, TrendingDown, TrendingUp, U
 import { Button } from '../ui/button.jsx';
 import { useAccess } from '../../lib/access.jsx';
 import { choosePlan } from '../../lib/api.js';
-import { told } from '../../lib/skills.js';
+import { toldOf, toldRange } from '../../lib/skills.js';
 import { cn } from '../../lib/utils.js';
 import { isoDay, plural } from '../../lib/words.js';
 
@@ -33,14 +33,17 @@ function Week({ days }) {
 function Item({ item, n, playerId, onChange }) {
   const { matchPath, tickPlan } = useAccess();
   const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(null);
   const [open, setOpen] = useState(n === 1);
   const day = isoDay(new Date());
   const done = item.days.includes(day);
   const s = STATE[item.state] || STATE.waiting;
   const m = item.measure;
+  const [number, where] = m ? toldOf(item.key, m.value, m.unit, m.digits) : [];
   const tick = async () => {
     setBusy(true);
-    try { onChange(await tickPlan(playerId, item.key, day, !done)); } finally { setBusy(false); }
+    setError(null);
+    try { onChange(await tickPlan(playerId, item.key, day, !done)); } catch (e) { setError(e.message); } finally { setBusy(false); }
   };
   return (
     <li className="keep-together border-t border-border py-5 first:border-t-0 first:pt-0 last:pb-0">
@@ -55,7 +58,7 @@ function Item({ item, n, playerId, onChange }) {
           </div>
           {m && (
             <p className="text-[14px] text-muted-foreground">
-              <span className="numbers text-foreground">{told(m.value, m.unit, m.digits)}</span> now, the best {told(m.low, m.unit, m.digits)} to {told(m.high, m.unit, m.digits)}
+              <span className="numbers text-foreground">{number}</span>{where && ` ${where}`} now, the best {toldRange(item.key, m)}
               {s.text && <span className={cn('ml-2 inline-flex items-center gap-1 font-semibold', s.look)}>{s.icon && <s.icon className="h-4 w-4" />}{s.text}</span>}
             </p>
           )}
@@ -78,6 +81,7 @@ function Item({ item, n, playerId, onChange }) {
             </button>
             <Week days={item.days} />
           </div>
+          {error && <p className="mt-2 text-[14px] text-danger" role="alert">{error}</p>}
         </div>
       </div>
     </li>
@@ -88,6 +92,8 @@ function Item({ item, n, playerId, onChange }) {
 function Choose({ plan, onSave, onCancel }) {
   const all = [...plan.items.map(({ key, title }) => ({ key, title })), ...plan.others];
   const [keys, setKeys] = useState(plan.items.map((i) => i.key));
+  const [error, setError] = useState(null);
+  const save = (what) => onSave(what).catch((e) => setError(e.message));
   const turn = (key) => setKeys((k) => (k.includes(key) ? k.filter((x) => x !== key) : k.length < 3 ? [...k, key] : k));
   return (
     <div>
@@ -105,10 +111,11 @@ function Choose({ plan, onSave, onCancel }) {
         ))}
       </ul>
       <div className="mt-5 flex flex-wrap gap-2">
-        <Button className="h-10 rounded-full px-5 text-[15px]" disabled={!keys.length} onClick={() => onSave(keys)}>Use these</Button>
-        <Button variant="outline" className="h-10 rounded-full px-5 text-[15px]" onClick={() => onSave(null)}>Let NetCord choose</Button>
+        <Button className="h-10 rounded-full px-5 text-[15px]" disabled={!keys.length} onClick={() => save(keys)}>Use these</Button>
+        <Button variant="outline" className="h-10 rounded-full px-5 text-[15px]" onClick={() => save(null)}>Let NetCord choose</Button>
         <Button variant="ghost" className="h-10 rounded-full px-4 text-[15px]" onClick={onCancel}>Cancel</Button>
       </div>
+      {error && <p className="mt-3 text-[14px] text-danger" role="alert">{error}</p>}
     </div>
   );
 }

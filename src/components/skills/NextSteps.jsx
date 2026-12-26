@@ -10,8 +10,8 @@ export function Exercise({ exercise, className }) {
     <div className={`rounded-xl bg-muted px-4 py-3.5 print:bg-transparent print:p-0 ${className || ''}`}>
       <p className="flex items-center gap-2 text-[15px] font-bold text-foreground print:text-xs"><Dumbbell className="h-4 w-4 shrink-0 text-brand-ink" strokeWidth={2.4} />{exercise.title}</p>
       <p className="mt-1 text-[15px] leading-6 text-foreground/85 print:text-[11px] print:leading-4">{exercise.how}</p>
-      <p className="mt-1.5 flex items-center gap-1.5 text-[14px] font-semibold text-foreground print:text-[11px]">
-        {exercise.much}{exercise.with === 'partner' && <span className="flex items-center gap-1.5 font-normal text-muted-foreground"><Users className="ml-1.5 h-3.5 w-3.5" /> with a partner</span>}
+      <p className="mt-1.5 flex flex-wrap items-center gap-x-3 text-[14px] font-semibold text-foreground print:text-[11px]">
+        {exercise.much}{exercise.with === 'partner' && <span className="flex items-center gap-1.5 whitespace-nowrap font-normal text-muted-foreground"><Users className="h-3.5 w-3.5" /> with a partner</span>}
       </p>
     </div>
   );

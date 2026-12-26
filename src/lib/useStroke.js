@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { COURT_L, COURT_W } from '../components/court/CourtLines.jsx';
 import { P, bestAt, bestHit, bodyAt, kindOf, loadBest, loadBodies, mirrored } from './body.js';
-import { SHOWN, otherSide, rowOf, told } from './skills.js';
+import { SHOWN, otherSide, rowOf, toldOf } from './skills.js';
 
 const TALL = 1.75;            // m: when the height is not known
 const spin = (p) => [COURT_W - p[0], COURT_L - p[1], p[2]];
@@ -33,7 +33,7 @@ function checksOf(player, family, numbers) {
     if (row?.low == null) return null;
     const value = numbers[v.key] * row.times;
     const leg = row.key === 'foot_racket_leg';                                          // yes or no, not a number
-    return { key, row, value, yes: leg ? value > 50 : fits(row, value), said: leg ? null : told(value, row.unit, row.digits) };
+    return { key, row, value, yes: leg ? value > 50 : fits(row, value), said: leg ? null : toldOf(key, value, row.unit, row.digits).join(' ').trim() };
   }).filter(Boolean);
 }
 

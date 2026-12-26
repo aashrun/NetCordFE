@@ -33,7 +33,7 @@ function InProgress({ match }) {
           <span className="block h-full rounded-full bg-brand transition-[width] duration-700" style={{ width: `${Math.max(2, percent)}%` }} />
         </span>
       </span>
-      <span className="numbers shrink-0 text-2xl text-foreground">{percent}%</span>
+      {step >= 0 && <span className="numbers shrink-0 text-2xl text-foreground">{percent}%</span>}
     </Link>
   );
 }

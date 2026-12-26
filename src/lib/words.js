@@ -12,34 +12,36 @@ export const STATUS = {
 };
 
 export const isBusy = (match) => Boolean(STATUS[match?.status]?.busy);
+// Another video is being read, this one comes after it.
+export const isWaiting = (match) => match.status === 'queued' || (match.status === 'analyzing' && !match.progressStage);
 
 // What happens to a video, in the order it happens. `stages`: the steps of the video reader
 // (NetCordML/pipeline/steps.py) that belong to it.
 export const READING_STEPS = [
   { key: 'court', title: 'Finding the court', text: 'Every painted line helps us work out where the camera stood.', stages: ['starting', 'open', 'find_court'] },
   { key: 'players', title: 'Following both players', text: 'Frame by frame, down to the soles of their shoes.', stages: ['follow_people', 'check_court'] },
-  { key: 'shuttle', title: 'Following the shuttle', text: 'It is tiny and fast. This takes the longest.', stages: ['follow_shuttle', 'browser_copy'] },
+  { key: 'shuttle', title: 'Following the shuttle', text: 'It is tiny and fast, so every picture is looked at twice.', stages: ['follow_shuttle', 'browser_copy'] },
   { key: 'movement', title: 'Measuring the movement', text: 'From pixels to real metres on the court.', stages: ['open_match', 'court', 'view', 'court_check', 'players', 'our_shuttle'] },
   { key: 'rallies', title: 'Reading every rally', text: 'Stroke by stroke: the way of the shuttle through the air.', stages: ['first_look', 'read_rallies', 'ends'] },
   { key: 'score', title: 'Keeping the score', text: 'The winner of a rally serves next. That is how we know who won it.', stages: ['score'] },
-  { key: 'body', title: 'Putting both players into 3D', text: 'Every stroke, joint by joint.', stages: ['bodies'] },
+  { key: 'body', title: 'Putting both players into 3D', text: 'Every stroke, joint by joint. This takes a while.', stages: ['bodies'] },
   { key: 'report', title: 'Writing the report', text: 'Six skills, and what to work on.', stages: ['book', 'patterns', 'skills', 'numbers', 'live', 'pictures', 'done'] },
 ];
-const FIRST_AFTER = 3;         // the steps from here on only take minutes
+const FIRST_AFTER = 3;         // the steps from here on work with what was seen ...
+const SEEING = 0.7;            // ... and looking at the video takes this share of the time
 
 const stepOf = (stage) => READING_STEPS.findIndex((s) => s.stages.includes(stage));
 
-// Which step is running, and how far the whole thing is (0-100). Following the players and the
-// shuttle is nearly all of the time.
+// Which step is running, and how far the whole thing is (0-100).
 export function readingState(match) {
   const pct = Number(match.progressPct) || 0;
   const step = stepOf(match.progressStage);
-  if (match.status === 'queued') return { step: -1, percent: 0 };
+  if (isWaiting(match)) return { step: -1, percent: 0 };
   if (match.status === 'analyzing') {
     const fresh = match.progressStage === 'done' && pct < 100;             // still the last word of the stage before
-    return { step: fresh ? FIRST_AFTER : Math.max(FIRST_AFTER, step), percent: Math.min(99, Math.round(90 + pct * 0.1)) };
+    return { step: fresh ? FIRST_AFTER : Math.max(FIRST_AFTER, step), percent: Math.min(99, Math.round(100 * SEEING + pct * (1 - SEEING))) };
   }
-  return { step: Math.min(FIRST_AFTER - 1, Math.max(0, step)), percent: Math.round(pct * 0.9) };
+  return { step: Math.min(FIRST_AFTER - 1, Math.max(0, step)), percent: Math.round(pct * SEEING) };
 }
 
 // --- time ------------------------------------------------------------------

@@ -36,7 +36,7 @@ const TABS = [
   { key: 'rallies', title: 'Rallies', icon: Clapperboard },
   { key: 'body', title: 'Body', icon: PersonStanding },
   { key: 'game', title: 'Game', icon: Swords },
-  { key: 'coach', title: 'For the coach', icon: ClipboardList },
+  { key: 'coach', title: 'For the coach', short: 'Coach', icon: ClipboardList },
 ];
 
 // The whole report of a match, in five parts. onRead: read the video again; onChange: parts of the match changed; onCheck: look at

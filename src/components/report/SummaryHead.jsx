@@ -5,7 +5,7 @@ export default function SummaryHead({ match, report, names, children }) {
   const f = report.facts;
   const facts = [
     report.score.known && [`${report.score.won} of ${report.score.won + report.score.lost}`, 'rallies won'],
-    f.ranM != null && [`${f.ranM} m`, f.theyRanM != null ? `run, ${names.them === 'Opponent' ? 'the opponent' : names.them} ${f.theyRanM} m` : 'run'],
+    f.ranM != null && [`${f.ranM} m`, f.theyRanM != null ? `run, ${names.them === 'Opponent' ? 'the opponent' : names.them} ${f.theyRanM}\u00a0m` : 'run'],
     f.mostShots > 0 && [f.mostShots, 'strokes in the longest rally'],
     f.playSec != null && [howLong(f.playSec), 'shuttle in play'],
   ].filter(Boolean);
