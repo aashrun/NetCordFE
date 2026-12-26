@@ -35,7 +35,7 @@ export const SHOWN = {
   over_front: { family: 'over', key: 'front', at: 0, mark: 'front', limbs: [] },
   over_arm: { family: 'over', key: 'arm', at: 0, mark: 'arm', limbs: ['upperArmR', 'foreArmR'] },
   over_turn: { family: 'over', key: 'turn', at: -0.3, mark: 'turn', limbs: ['trunk'] },
-  over_other_arm: { family: 'over', key: 'other_arm', at: -0.3, limbs: ['upperArmL', 'foreArmL', 'handL'] },
+  over_other_arm: { family: 'over', key: 'other_arm', at: -0.2, limbs: ['upperArmL', 'foreArmL', 'handL'] },
   over_ready: { family: 'over', key: 'ready', at: -0.32, limbs: ['upperArmR', 'foreArmR', 'handR'] },
   front_high: { family: 'front', key: 'high', at: 0, mark: 'high', limbs: ['handR'] },
   front_trunk: { family: 'front', key: 'trunk', at: 0.03, mark: 'trunk', limbs: ['trunk'] },
