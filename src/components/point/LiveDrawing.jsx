@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { about, strokeName } from '../../lib/book.js';
+import { loadLive } from '../../lib/live.js';
 
 // What NetCord sees, drawn on top of the video while it plays: the court lines
 // and the net it found, both players and the shuttle. The numbers come from
@@ -10,20 +11,6 @@ const BODY = [[1, 3], [3, 5], [2, 4], [4, 6], [1, 2], [1, 7], [2, 8], [7, 8], [7
 export const COURT_FOUND = '#ff9d4d';
 const TRAIL = 9;            // samples behind the shuttle
 const NAMED = 1.1;          // s for which a stroke is named
-
-function numbers(text) {
-  const raw = atob(text);
-  const bytes = new Uint8Array(raw.length);
-  for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
-  return new Int16Array(bytes.buffer);
-}
-
-async function load(url) {
-  const res = await fetch(url);
-  if (!res.ok) throw new Error('no drawing');
-  const d = await res.json();
-  return { ...d, near: numbers(d.near), far: numbers(d.far), shuttle: numbers(d.shuttle), court: { ...d.court, data: numbers(d.court.data) } };
-}
 
 // The two samples around a moment and how far we are between them.
 const around = (at, last) => {
@@ -161,7 +148,7 @@ export default function LiveDrawing({ video, url, near, far, points }) {
 
   useEffect(() => {
     let gone = false;
-    load(url).then((d) => { if (!gone) setData(d); }).catch(() => {});
+    loadLive(url).then((d) => { if (!gone) setData(d); }).catch(() => {});
     return () => { gone = true; };
   }, [url]);
 

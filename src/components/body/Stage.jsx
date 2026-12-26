@@ -1,0 +1,75 @@
+import { useMemo, useRef } from 'react';
+import Mannequin, { Shadow } from './Mannequin.jsx';
+import Mark from './Mark.jsx';
+import { camera } from '../court/CourtView.jsx';
+
+const W = 640;
+const AWAY = 5.4;             // m from the eye to the middle
+const HIGH = 1.75;
+const APART = 1.02;           // m from the middle to either body when they stand next to each other
+const RACKET = 0.09;          // s around the hit in which we know where the racket is
+
+// One floor to stand on, with the way to the net.
+function Floor({ cam, x, y }) {
+  const ring = Array.from({ length: 36 }, (_, i) => cam.at([x + 0.98 * Math.cos((i * Math.PI) / 18), y + 0.98 * Math.sin((i * Math.PI) / 18), 0]).map((v) => v.toFixed(1)).join(','));
+  const line = (...points) => points.map((p, i) => `${i ? 'L' : 'M'}${cam.at([x + p[0], y + p[1], 0]).map((v) => v.toFixed(1)).join(',')}`).join('');
+  return (
+    <>
+      <path d={`M${ring.join('L')}Z`} fill="hsl(var(--court))" />
+      <path d={line([0, -0.5], [0, -0.86]) + line([-0.09, -0.74], [0, -0.86], [0.09, -0.74])} fill="none" stroke="hsl(var(--court-line))" strokeOpacity="0.7" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+    </>
+  );
+}
+
+// The racket is only known at the hit: from the hand to the shuttle.
+function Racket({ cam, hand, hit, t, colour }) {
+  const seen = 1 - Math.abs(t) / RACKET;
+  if (!hit || !hand || seen <= 0) return null;
+  const [a, b] = [cam.at(hand), cam.at(hit)];
+  const r = 0.115 * cam.size(hit);
+  const d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+  const neck = [b[0] - ((b[0] - a[0]) * r * 1.2) / d, b[1] - ((b[1] - a[1]) * r * 1.2) / d];
+  const turn = (Math.atan2(b[1] - a[1], b[0] - a[0]) * 180) / Math.PI;
+  return (
+    <g opacity={Math.min(1, 1.6 * seen)} fill="none" stroke={colour} strokeLinecap="round">
+      <line x1={a[0]} y1={a[1]} x2={neck[0]} y2={neck[1]} strokeWidth="3" />
+      <ellipse cx={b[0]} cy={b[1]} rx={r * 1.2} ry={r * 0.95} transform={`rotate(${turn} ${b[0]} ${b[1]})`} strokeWidth="2.6" fill={colour} fillOpacity="0.12" />
+    </g>
+  );
+}
+
+// bodies: [{ key, pose, hit, colour, name, marked }] around the hips at the hit; they stand next to each other, or on top of
+// each other to compare. Drag to walk around them.
+export default function Stage({ bodies, t, turn, onTurn, together = false, mark = null, height = 430, className }) {
+  const drag = useRef(null);
+  const cam = useMemo(() => camera([AWAY * Math.sin(turn), AWAY * Math.cos(turn), HIGH], [0, 0, 1.12], bodies.length > 1 && !together ? 47 : 36, W, height), [turn, bodies.length, together, height]);
+  const right = [Math.cos(turn), -Math.sin(turn)];                                    // to the right of whoever looks
+  const placed = bodies.map((b, i) => {
+    const off = together || bodies.length < 2 ? 0 : (i - (bodies.length - 1) / 2) * 2 * APART;
+    const move = (p) => p && [p[0] + right[0] * off, p[1] + right[1] * off, p[2]];
+    return { ...b, x: right[0] * off, y: right[1] * off, pose: b.pose?.map(move), hit: move(b.hit) };
+  });
+  const order = together ? [...placed].reverse() : placed;
+  return (
+    <svg
+      viewBox={`0 0 ${W} ${height}`} className={`block w-full cursor-grab touch-pan-y select-none active:cursor-grabbing ${className || ''}`} role="img" aria-label={bodies.map((b) => b.name).join(' and ')}
+      onPointerDown={(e) => { drag.current = { x: e.clientX, turn }; e.currentTarget.setPointerCapture(e.pointerId); }}
+      onPointerMove={(e) => { if (drag.current) onTurn(drag.current.turn - (e.clientX - drag.current.x) / 130); }}
+      onPointerUp={() => { drag.current = null; }} onPointerCancel={() => { drag.current = null; }}
+    >
+      {(together ? placed.slice(0, 1) : placed).map((b) => <Floor key={b.key} cam={cam} x={b.x} y={b.y} />)}
+      {order.map((b) => b.pose && (
+        <g key={b.key}>
+          <Shadow cam={cam} pose={b.pose} />
+          <Mannequin cam={cam} pose={b.pose} colour={b.colour} marked={b.marked} edge="hsl(var(--stage))" ghost={together && b.key !== placed[0].key} />
+          <Racket cam={cam} hand={b.pose[b.left ? 9 : 10]} hit={b.hit} t={t} colour="hsl(var(--foreground))" />
+          {mark && !(together && b.key !== placed[0].key) && <Mark cam={cam} pose={b.pose} hit={b.hit} what={mark} said={b.said} left={b.left} />}
+        </g>
+      ))}
+      {!together && placed.map((b) => {
+        const [x] = cam.at([b.x, b.y, 0]);
+        return <text key={b.key} x={x} y={height - 12} textAnchor="middle" fontSize="17" fontWeight="700" fill="hsl(var(--foreground))">{b.name}</text>;
+      })}
+    </svg>
+  );
+}
