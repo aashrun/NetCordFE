@@ -37,6 +37,11 @@ export default function SkillLines({ matches, picked, onPick }) {
   const ends = spread(lines.map((l) => { const e = l.at.findLast(Boolean); return { name: l.name, x: e[0], y: e[1], from: e[1] }; }), 19);
   const faint = (name) => picked && picked !== name;
   const every = Math.ceil(rows.length / Math.max(2, Math.floor((wide - left - right) / 76)));
+  // Under a match stands its day; when several were played on one day and there is room, their names tell them apart
+  const days = rows.map((m) => shortDay(m.date));
+  const letters = Math.floor(((wide - left - right) * every) / Math.max(rows.length - 1, 1) / 10.5);
+  const named = new Set(days).size < days.length && letters >= 12;
+  const under = (m, i) => (!named ? days[i] : m.title.length > letters ? `${m.title.slice(0, letters - 1).trim()}…` : m.title);
   const move = (e) => {
     const at = e.clientX - box.current.getBoundingClientRect().left;
     setOver(rows.reduce((b, _, i) => (Math.abs(x(i) - at) < Math.abs(x(b) - at) ? i : b), 0));
@@ -54,7 +59,7 @@ export default function SkillLines({ matches, picked, onPick }) {
           </g>
         ))}
         {rows.map((m, i) => (i % every === 0 || i === rows.length - 1) && (
-          <text key={m.id} x={x(i)} y={H - 16} textAnchor={i === 0 ? 'start' : i === rows.length - 1 ? 'end' : 'middle'} fontSize="12.5" fill="hsl(var(--muted-foreground))">{shortDay(m.date)}</text>
+          <text key={m.id} x={x(i)} y={H - 16} textAnchor={i === 0 ? 'start' : i === rows.length - 1 ? 'end' : 'middle'} fontSize="12.5" fill="hsl(var(--muted-foreground))">{under(m, i)}</text>
         ))}
         {over != null && <line x1={x(over)} x2={x(over)} y1={TOP} y2={H - LOW} stroke="hsl(var(--foreground))" strokeOpacity="0.35" />}
         {[...lines].sort((a, b) => (a.name === picked) - (b.name === picked)).map((l) => (

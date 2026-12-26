@@ -17,6 +17,11 @@ export function grade(points) {
   if (points >= 42) return { word: 'Can be better', tone: 'warning' };
   return { word: 'Work on this', tone: 'danger' };
 }
+// One measure is green only when its sentence finds nothing to work on (lacking: NetCordML/skills/measure.py)
+export function toneOf(row) {
+  const { tone } = grade(row.points);
+  return row.lacking && tone === 'good' ? 'warning' : tone;
+}
 export const TONE = {
   good: { text: 'text-success', bg: 'bg-success', soft: 'bg-success-subtle', line: 'hsl(var(--success))' },
   warning: { text: 'text-warning', bg: 'bg-warning', soft: 'bg-warning-subtle', line: 'hsl(var(--warning))' },

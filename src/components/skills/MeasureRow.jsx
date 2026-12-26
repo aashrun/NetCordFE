@@ -1,11 +1,11 @@
 import { Play } from 'lucide-react';
 import Range from './Range.jsx';
-import { TONE, grade, toldOf, toldRange, unitWords } from '../../lib/skills.js';
+import { TONE, toldOf, toldRange, toneOf, unitWords } from '../../lib/skills.js';
 import { cn } from '../../lib/utils.js';
 
 // One measure of a skill: its name, the player next to the best, the number, and the strokes that show it.
 export default function MeasureRow({ row, onSee }) {
-  const { tone } = grade(row.points);
+  const tone = toneOf(row);
   const see = row.worst?.length || row.best?.length;
   const [number, where] = toldOf(row.key, row.value, row.unit, row.digits);
   return (

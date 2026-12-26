@@ -25,7 +25,7 @@ export default function BodyTab({ names, skills, see }) {
         <p className="flex flex-wrap items-center gap-x-6 gap-y-1.5 text-[15px] text-foreground/85 print:text-xs">
           <span className="flex items-center gap-2"><span className="h-3.5 w-3.5 rounded-full bg-success" />{own ? 'You' : inSentence(who, names).replace(/^the/, 'The')}</span>
           <span className="flex items-center gap-2"><span className="h-3.5 w-8 rounded-[4px] bg-best/70" />The best of the world{skills.best ? ` (${skills.best.players} players)` : ''}</span>
-          <span className="text-muted-foreground">Further to the right is better.</span>
+          <span className="text-muted-foreground">Further to the right is better. Green is good, orange and red are to be worked on.</span>
         </p>
         <PlayerSwitch who={who} onChange={setWho} names={names} label="Whose body" />
       </div>
