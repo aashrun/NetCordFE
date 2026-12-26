@@ -5,9 +5,9 @@ import Stage from './Stage.jsx';
 import Dialog from '../ui/dialog.jsx';
 import { Button } from '../ui/button.jsx';
 import { scoreOf, strokeName } from '../../lib/book.js';
-import { toldRange } from '../../lib/skills.js';
+import { SHOWN, rowOf, toldRange } from '../../lib/skills.js';
 import { useSlowMotion } from '../../lib/useSlowMotion.js';
-import { useStroke } from '../../lib/useStroke.js';
+import { ownBest, useStroke } from '../../lib/useStroke.js';
 import { cn } from '../../lib/utils.js';
 import { inSentence } from '../../lib/words.js';
 
@@ -46,12 +46,33 @@ function CheckItem({ check: { row, yes, said }, on, onClick }) {
   );
 }
 
-// One stroke, seen from everywhere: the video close up, the player in 3D, and next to them one of the best with the same stroke.
+// Whom the player is seen next to
+function Beside({ options, value, onChange }) {
+  return (
+    <div className="flex rounded-full border border-border p-0.5" role="group" aria-label="Next to">
+      {options.map(([key, label]) => (
+        <button
+          key={key} type="button" aria-pressed={value === key} onClick={() => onChange(key)}
+          className={cn('h-9 rounded-full px-4 text-[14px] font-semibold transition-colors', value === key ? 'bg-foreground text-background' : 'text-muted-foreground hover:text-foreground')}
+        >
+          {label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+// One stroke, seen from everywhere: the video close up, the player in 3D, and next to them one of the best with the same stroke, or
+// the one in which they did it well themselves.
 export function StrokeViewer({ match, book, names, skills, who = 'you', rally, n, measure = null, title, say }) {
   const video = useRef(null);
   const [key, setKey] = useState(measure);
   const [together, setTogether] = useState(false);
-  const { point, stroke, view, waits, side, zero, film, bodies: bodiesAt, checks, from } = useStroke({ match, book, names, skills, who, rally, n, measure: key, first: measure });
+  const [beside, setBeside] = useState('world');
+  const well = measure === 'fool_other' ? null : ownBest(rowOf(skills?.[who], key), rally, n);
+  const world = SHOWN[key]?.best !== false;                                                // the best of the world can be shown for it
+  const own = well && (beside === 'own' || !world) ? well : null;
+  const { point, stroke, view, waits, side, zero, film, bodies: bodiesAt, checks, from } = useStroke({ match, book, names, skills, who, rally, n, measure: key, first: measure, own });
   const [turn, setTurn] = useState(from);
   const clock = useSlowMotion({ video, zero, from: FROM, to: TO, stop: view.at });
   const { t } = clock;
@@ -89,6 +110,7 @@ export function StrokeViewer({ match, book, names, skills, who = 'you', rally, n
           />
           <span className="pointer-events-none absolute top-4 -translate-x-1/2 text-[12px] font-semibold text-muted-foreground" style={{ left: `${(100 * (0 - FROM)) / (TO - FROM)}%` }}>{waits ? 'they hit' : 'the hit'}</span>
         </div>
+        {well && world && <Beside options={[['world', 'One of the best'], ['own', who === 'you' && names.you === 'You' ? 'Your best one' : 'Their best one']]} value={beside} onChange={setBeside} />}
         {bodies.length > 1 && <Tool onClick={() => setTogether(!together)} icon={together ? Users : Layers}>{together ? 'Next to each other' : 'On top of each other'}</Tool>}
       </div>
 

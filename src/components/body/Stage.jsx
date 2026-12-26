@@ -2,12 +2,14 @@ import { useMemo, useRef } from 'react';
 import Mannequin, { Shadow } from './Mannequin.jsx';
 import Mark from './Mark.jsx';
 import { camera } from '../court/CourtView.jsx';
+import { P } from '../../lib/body.js';
 
 const W = 640;
 const AWAY = 5.4;             // m from the eye to the middle
 const HIGH = 1.75;
 const APART = 1.02;           // m from the middle to either body when they stand next to each other
 const RACKET = 0.09;          // s around the hit in which we know where the racket is
+const LONG = 0.9;             // m from the hand to the shuttle: further away the arm was only a smear in the video, and the hand is elsewhere
 
 // One floor to stand on, with the way to the net.
 function Floor({ cam, x, y }) {
@@ -24,7 +26,7 @@ function Floor({ cam, x, y }) {
 // The racket is only known at the hit: from the hand to the shuttle.
 function Racket({ cam, hand, hit, t, colour }) {
   const seen = 1 - Math.abs(t) / RACKET;
-  if (!hit || !hand || seen <= 0) return null;
+  if (!hit || !hand || seen <= 0 || Math.hypot(...hit.map((v, i) => v - hand[i])) > LONG) return null;
   const [a, b] = [cam.at(hand), cam.at(hit)];
   const r = 0.115 * cam.size(hit);
   const d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
@@ -44,10 +46,13 @@ export default function Stage({ bodies, t, turn, onTurn, together = false, mark 
   const drag = useRef(null);
   const cam = useMemo(() => camera([AWAY * Math.sin(turn), AWAY * Math.cos(turn), HIGH], [0, 0, still ? 0.86 : 1.12], still || (bodies.length > 1 && !together) ? 47 : 36, W, height), [turn, bodies.length, together, height, still]);
   const right = [Math.cos(turn), -Math.sin(turn)];                                    // to the right of whoever looks
+  const hips = (b) => [0, 1].map((c) => (b.pose[P.hipL][c] + b.pose[P.hipR][c]) / 2);
   const placed = bodies.map((b, i) => {
+    // next to each other, or on top: then the hips are in one place all the time, and only the posture differs
     const off = together || bodies.length < 2 ? 0 : (i - (bodies.length - 1) / 2) * 2 * APART;
-    const move = (p) => p && [p[0] + right[0] * off, p[1] + right[1] * off, p[2]];
-    return { ...b, x: right[0] * off, y: right[1] * off, pose: b.pose?.map(move), hit: move(b.hit) };
+    const [x, y] = together && i > 0 ? hips(bodies[0]).map((v, c) => v - hips(b)[c]) : [right[0] * off, right[1] * off];
+    const move = (p) => p && [p[0] + x, p[1] + y, p[2]];
+    return { ...b, x, y, pose: b.pose?.map(move), hit: move(b.hit) };
   });
   const order = together ? [...placed].reverse() : placed;
   return (
