@@ -32,7 +32,7 @@ export default function ReadyToStart({ file, duration, about, side, title, onTit
       <div>
         <Button type="submit" size="xl" className="px-10">Start reading</Button>
         <p className="mt-3 text-[15px] leading-6 text-muted-foreground">
-          Half an hour of video takes about 40 minutes to read, and longer when this computer is busy with other things. You do not have to wait here.
+          Half an hour of video takes 45 to 55 minutes to read, and longer when this computer is busy with other things. You do not have to wait here.
         </p>
       </div>
       <label className="flex w-fit cursor-pointer items-center gap-2.5 text-[15px] text-muted-foreground">
