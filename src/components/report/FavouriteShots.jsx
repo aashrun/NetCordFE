@@ -31,7 +31,7 @@ export default function FavouriteShots({ report, names }) {
   if (!trusted || (!you.length && !them.length)) return null;
   const max = Math.max(...[...you, ...them].map((s) => s.count));
   return (
-    <Section title="Favourite shots" sub="How often each one was played. In three professional matches 86 of 100 strokes got the same name from us as from experts.">
+    <Section title="Favourite shots" sub="How often each one was played. About 9 of 10 names are right; pushes and flat lifts are mixed up most.">
       <div className="grid gap-x-14 gap-y-8 md:grid-cols-2 print:grid-cols-2">
         <Column name={names.you} shots={you} colour="bg-you" max={max} />
         <Column name={names.them} shots={them} colour="bg-them" max={max} />
