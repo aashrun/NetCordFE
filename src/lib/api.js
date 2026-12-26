@@ -217,17 +217,14 @@ export const correctRallyWinner = (matchId, rallyId, winner) =>
     body: JSON.stringify({ winner }),
   });
 
-export const correctShotStroke = (matchId, rallyId, shotIdx, stroke) =>
-  apiFetch(`/api/matches/${matchId}/rallies/${rallyId}/shots/${shotIdx}/stroke`, {
+// What some strokes were. strokes: [{ t, by, name, hand }]; t and by: the second of the video, and 'near' or 'far' (who hit it);
+// name (lib/strokes.js) and hand ('forehand', 'backhand', 'round') can be null: nothing said about it. Both null: taken back.
+export const correctStrokes = (matchId, strokes) =>
+  apiFetch(`/api/matches/${matchId}/strokes`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ stroke }),
+    body: JSON.stringify({ strokes }),
   });
-
-export const getTrainingStatus = () => apiFetch('/api/training/strokes');
-
-export const trainStrokeModel = () =>
-  apiFetch('/api/training/strokes', { method: 'POST', headers: { 'Content-Type': 'application/json' } });
 
 export const runPipelineEvaluation = (matchId, step = null) =>
   apiFetch(`/api/testing/matches/${matchId}/evaluate`, {

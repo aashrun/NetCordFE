@@ -39,9 +39,9 @@ const TABS = [
   { key: 'coach', title: 'For the coach', icon: ClipboardList },
 ];
 
-// The whole report of a match, in five parts. onRead: read the video again; onChange: parts of the match changed;
-// paper: it is being printed, 'player' (the summary) or 'coach' (all parts).
-export default function Report({ match, paper = null, onRead, onChange }) {
+// The whole report of a match, in five parts. onRead: read the video again; onChange: parts of the match changed; onCheck: look at
+// the strokes that are not sure; paper: it is being printed, 'player' (the summary) or 'coach' (all parts).
+export default function Report({ match, paper = null, onRead, onChange, onCheck = null }) {
   const { report } = match;
   const { owner, sees } = useAccess();
   const names = namesOf(match);
@@ -126,7 +126,7 @@ export default function Report({ match, paper = null, onRead, onChange }) {
       <>
         <Level book={book} names={names} />
         <RallyTable report={report} book={book} names={names} />
-        <HowSure match={match} report={report} book={book} names={names} />
+        <HowSure match={match} report={report} book={book} names={names} onCheck={onCheck} />
         <CoachDetails match={match} report={report} names={names} />
       </>
     ),

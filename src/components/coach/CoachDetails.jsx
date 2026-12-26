@@ -2,7 +2,6 @@ import Habits from '../habits/Habits.jsx';
 import CameraNumbers from './CameraNumbers.jsx';
 import Fold from './Fold.jsx';
 import MovementNumbers from './MovementNumbers.jsx';
-import ShotByShot from './ShotByShot.jsx';
 
 // All the numbers behind the report, for those who want them.
 export default function CoachDetails({ match, report, names }) {
@@ -23,11 +22,6 @@ export default function CoachDetails({ match, report, names }) {
             sub={trusted ? 'What each player tends to do, with the rallies that show it' : 'Habits and game plan need the names of the shots, which this camera cannot give'}
           >
             <Habits match={match} trusted={trusted} names={names} />
-          </Fold>
-        )}
-        {a.shots && (
-          <Fold title="Shot by shot" sub="See or correct every shot">
-            <ShotByShot match={match} names={names} />
           </Fold>
         )}
         {(a.heatmap || a.movementTrail) && (

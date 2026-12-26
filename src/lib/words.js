@@ -130,12 +130,6 @@ export function friendlyError(text) {
 
 // --- strokes ---------------------------------------------------------------
 
-export const STROKE_OPTIONS = [
-  'short serve', 'long serve',
-  'smash', 'half smash', 'drop', 'clear',
-  'net shot', 'cross net', 'block', 'lift', 'push', 'tap', 'drive', 'unclear',
-];
-
 // One line each, for people who do not know the names.
 export const STROKE_MEANING = {
   'short serve': 'just over the net',

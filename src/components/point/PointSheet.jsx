@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { ChevronLeft, ChevronRight, Play } from 'lucide-react';
 import { Button } from '../ui/button.jsx';
+import CheckStrokes from './CheckStrokes.jsx';
 import FixPoint from './FixPoint.jsx';
 import RallyDrawing from './RallyDrawing.jsx';
 import ToAndFro from './ToAndFro.jsx';
@@ -26,6 +27,7 @@ function Step({ to, onPick, label, children }) {
 export default function PointSheet({ match, book, point, names, video, onPick, onPlay, onSeek, onFixed }) {
   const { owner } = useAccess();
   const [hover, setHover] = useState(null);
+  const [fixing, setFixing] = useState(null);             // the stroke somebody puts right
   const { strokes } = point;
   const active = useVideoTime(video, (t) => (t < (strokes[0]?.t ?? Infinity) - 0.05 || t > point.endSec + 0.8 ? null : strokes.findLast((s) => s.t <= t + 0.03)?.n ?? null));
   const at = book.points.indexOf(point);
@@ -62,12 +64,13 @@ export default function PointSheet({ match, book, point, names, video, onPick, o
             </div>
           </div>
           <div className="relative lg:min-h-[320px]">
-            <div className="grid max-lg:max-h-[480px] lg:absolute lg:inset-0"><ToAndFro point={point} names={names} active={hover ?? active} onPick={(s) => onSeek(s.t - BEFORE)} onHover={setHover} /></div>
+            <div className="grid max-lg:max-h-[480px] lg:absolute lg:inset-0"><ToAndFro point={point} names={names} active={hover ?? active} onPick={(s) => onSeek(s.t - BEFORE)} onHover={setHover} onFix={owner && match.canKeepScore ? (s) => { video.current?.pause(); setFixing(s.n); } : null} /></div>
           </div>
         </div>
       ) : (
         <p className="mt-6 text-[15px] text-muted-foreground">We could not follow the shuttle in this rally.</p>
       )}
+      {fixing != null && <CheckStrokes match={match} book={book} names={names} events={[{ rally: point.id, n: fixing }]} onFixed={onFixed} onClose={() => setFixing(null)} />}
       {owner && <div className="mt-6"><FixPoint key={point.id} match={match} point={point} names={names} onFixed={onFixed} /></div>}
     </div>
   );

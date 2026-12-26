@@ -1,6 +1,7 @@
 import { Lightbulb } from 'lucide-react';
 import Section from './Section.jsx';
 import CameraPlace from '../court/CameraView.jsx';
+import { Button } from '../ui/button.jsx';
 import { cn } from '../../lib/utils.js';
 import { clock } from '../../lib/words.js';
 
@@ -22,7 +23,7 @@ const offBy = (mine, theirs, unit) => {
   return theirs == null || mine === theirs ? `within about ${mine}${unit}` : `within about ${mine}${unit} for you, ${theirs}${unit} for the opponent`;
 };
 
-function Row({ label, level, text }) {
+function Row({ label, level, text, children }) {
   const l = LEVEL[level] || LEVEL.low;
   return (
     <div className="flex items-center gap-4 border-b border-border py-3.5 last:border-b-0 print:py-2">
@@ -34,6 +35,7 @@ function Row({ label, level, text }) {
       <div className="min-w-0">
         <p className="text-base font-semibold text-foreground">{label}</p>
         <p className="text-sm text-muted-foreground">{l.word}: {text}</p>
+        {children}
       </div>
     </div>
   );
@@ -46,7 +48,17 @@ function scoreRow(book) {
   return { level: sure ? 'high' : 'low', text: sure ? `the serves fit it ${both === serves ? `all ${serves} times` : `${both} of ${serves} times`}` : 'other scores fit the serves, too. Tell us how it ended, then we know' };
 }
 
-export default function HowSure({ match, report, book, names }) {
+// The names of the strokes, and what somebody has checked. (Held against what experts and the player saw: docs/measured.json.)
+function namesText({ open, checked, right }) {
+  return [
+    'about 9 of 10 are right, and forehand or backhand in 97 of 100',
+    checked > 0 && `${checked} of the least sure ones were checked by hand, NetCord had read ${right} of them right`,
+    open > 0 && `${open} are not sure`,
+  ].filter(Boolean).join('. ');
+}
+
+// onCheck: somebody wants to look at the strokes that are not sure; null: they cannot.
+export default function HowSure({ match, report, book, names, onCheck = null }) {
   const view = match.court?.report;
   if (!view) return null;
   const { you: me, them: op } = report.expected;
@@ -90,7 +102,9 @@ export default function HowSure({ match, report, book, names }) {
               <>
                 <Row label="The score" {...scoreRow(book)} />
                 <Row label="How a rally ended" level="medium" text="right in 5 of 6 rallies of matches where it is known" />
-                <Row label="The names of the strokes" level="medium" text="86 of 100 the same as from experts, in professional matches" />
+                <Row label="The names of the strokes" level="medium" text={namesText(report.check || {})}>
+                  {onCheck && report.check?.open > 0 && <Button variant="outline" className="mt-2.5 h-9 rounded-full px-4 print:hidden" onClick={onCheck}>Check them</Button>}
+                </Row>
               </>
             )}
             <Row label={self ? 'Where you stood' : 'Where the players stood'} level={view.trust?.places} text={offBy(within(me.position_cm, 5, 10), within(op.position_cm, 5, 10), ' cm')} />

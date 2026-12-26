@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, ArrowUpDown, Download, Grid2x2, Loader2, Pencil, RefreshCw, Send, Trash2 } from 'lucide-react';
+import { ArrowLeft, ArrowUpDown, Download, Grid2x2, ListChecks, Loader2, Pencil, RefreshCw, Send, Trash2 } from 'lucide-react';
 import { Button } from '../components/ui/button.jsx';
 import { Loading } from '../components/shared.jsx';
 import Notice from '../components/Notice.jsx';
@@ -8,6 +8,7 @@ import CourtHelp from '../components/match/CourtHelp.jsx';
 import EditMatch from '../components/match/EditMatch.jsx';
 import MatchHeader from '../components/match/MatchHeader.jsx';
 import MatchMenu from '../components/match/MatchMenu.jsx';
+import CheckOpen from '../components/point/CheckOpen.jsx';
 import Reading from '../components/report/Reading.jsx';
 import Report from '../components/report/Report.jsx';
 import PdfDialog from '../components/share/PdfDialog.jsx';
@@ -37,6 +38,7 @@ export default function MatchDetail() {
   const [sending, setSending] = useState(null);           // 'share' or 'pdf': what is being made for somebody
   const [paper, setPaper] = usePaper();
   const [turning, setTurning] = useState(false);          // the report is being written for the other player
+  const [checking, setChecking] = useState(false);        // somebody looks at the strokes that are not sure
   const corners = useCorners(match);
   useTitle(match?.title);
 
@@ -77,12 +79,14 @@ export default function MatchDetail() {
     }
   };
 
+  const check = done && match.canKeepScore && report?.check?.open > 0 ? () => { setSending(null); setChecking(true); } : null;
   const menu = [
     { label: 'Name and day', text: 'What it is called, and when it was played', icon: Pencil, onClick: () => setEditing(true) },
     done && !turning && match.canKeepScore && {
       label: match.analysisSubject === 'other' ? 'It is the other player' : 'I am the other player',
       text: 'Turns the report around in a few seconds', icon: ArrowUpDown, onClick: turn,
     },
+    check && { label: 'Check strokes', text: `${report.check.open} are not sure. Look at a dozen and say what they were`, icon: ListChecks, onClick: check },
     done && { label: 'Fix the court', text: 'If the lines do not fit the picture', icon: Grid2x2, onClick: () => setFixing(true) },
     !isBusy(match) && { label: 'Read the video again', text: 'From the start, with the newest version', icon: RefreshCw, onClick: () => read({ ask: done && 'Read this video again from the start? The new report replaces this one.' }) },
     { label: 'Delete this match', icon: Trash2, danger: true, onClick: remove },
@@ -105,8 +109,9 @@ export default function MatchDetail() {
         </div>
       </MatchHeader>
 
-      {sending === 'share' && <ShareDialog player={match.player} match={match} onClose={() => setSending(null)} />}
+      {sending === 'share' && <ShareDialog player={match.player} match={match} onCheck={check} onClose={() => setSending(null)} />}
       {sending === 'pdf' && <PdfDialog match={match} onPrint={(p) => { setSending(null); setPaper(p); }} onClose={() => setSending(null)} />}
+      {checking && <CheckOpen match={match} onFixed={change} onClose={() => setChecking(false)} />}
       {editing && <EditMatch match={match} onSaved={({ title, playedAt }) => change({ title, playedAt })} onClose={() => setEditing(false)} />}
       {error && <p className="mb-6 rounded-lg bg-danger-subtle px-4 py-3 text-[15px] text-danger" role="alert">{error}</p>}
       {turning && (
@@ -123,7 +128,7 @@ export default function MatchDetail() {
           <Button onClick={() => read()}><RefreshCw /> Try again</Button>
         </Notice>
       )}
-      {done && !fixing && report && <Report match={match} paper={paper?.kind} onRead={read} onChange={change} />}
+      {done && !fixing && report && <Report match={match} paper={paper?.kind} onRead={read} onChange={change} onCheck={check} />}
     </article>
   );
 }

@@ -19,7 +19,7 @@ export default function MatchMenu({ items }) {
         <MoreHorizontal />
       </Button>
       {open && (
-        <div role="menu" className="absolute right-0 top-12 z-20 w-[290px] overflow-hidden rounded-xl border border-border bg-background p-1.5 shadow-2xl">
+        <div role="menu" className="absolute right-0 top-12 z-30 w-[290px] overflow-hidden rounded-xl border border-border bg-background p-1.5 shadow-2xl max-sm:fixed max-sm:inset-x-3 max-sm:bottom-3 max-sm:top-auto max-sm:z-50 max-sm:w-auto">
           {items.map(({ label, text, icon: Icon, danger, onClick }) => (
             <button
               key={label} type="button" role="menuitem"

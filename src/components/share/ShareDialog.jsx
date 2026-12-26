@@ -54,8 +54,9 @@ function Link({ share, shares, about }) {
   );
 }
 
-// Send a match, or everything about a player, to somebody without an account. match: only this one; without it, all of them.
-export default function ShareDialog({ player, match = null, onClose }) {
+// Send a match, or everything about a player, to somebody without an account. match: only this one; without it, all of them;
+// onCheck: look at the strokes that are not sure first (null: there are none).
+export default function ShareDialog({ player, match = null, onCheck = null, onClose }) {
   const shares = useShares(player.id);
   const here = (shares.shares || []).filter((s) => (s.matchId || null) === (match?.id || null));
   const about = match ? match.title : `NetCord, ${player.name}`;
@@ -65,6 +66,11 @@ export default function ShareDialog({ player, match = null, onClose }) {
       <div className="p-7">
         <h2 className="display-title pr-10 text-[26px] text-foreground">{match ? 'Share this match' : `A page for ${player.name}`}</h2>
         <p className="mt-2 max-w-xl text-[15px] leading-6 text-muted-foreground">A private link. It opens on any phone, without an account and without a password, and you can take it back at any time.</p>
+        {onCheck && (
+          <p className="mt-4 text-[15px] leading-6 text-foreground">
+            Before you send it: NetCord is not sure about {plural(match.report.check.open, 'stroke')}. <button type="button" onClick={onCheck} className="font-semibold underline decoration-border underline-offset-4 hover:decoration-foreground">Check the first dozen</button>
+          </p>
+        )}
         {!shares.outside && here.length > 0 && <p className="mt-4 rounded-lg bg-warning-subtle px-4 py-3 text-[15px] leading-6 text-foreground">NetCord runs only on this computer at the moment, so the link opens only here. Once NetCord is online, links work everywhere.</p>}
         {shares.error && <p className="mt-4 text-[15px] text-danger" role="alert">{shares.error}</p>}
         <div className="mt-6 grid gap-4">
