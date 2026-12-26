@@ -3,6 +3,7 @@ import PlayerSwitch from '../insight/PlayerSwitch.jsx';
 import GripCourt from './GripCourt.jsx';
 import SkillSection from './SkillSection.jsx';
 import Tired from './Tired.jsx';
+import WaitCourt from './WaitCourt.jsx';
 import { SKILLS } from '../../lib/skills.js';
 import { inSentence } from '../../lib/words.js';
 
@@ -33,7 +34,12 @@ export default function BodyTab({ names, skills, see }) {
         if (!skill) return null;
         if (name === 'grip') return <SkillSection key={name} name={name} skill={mine(skill)} onSee={show} word={skill.points == null ? 'Where you use which side' : null}>{skill.spots && <GripCourt key={who} grip={skill} onSee={grips} />}</SkillSection>;
         if (name === 'endurance') return <SkillSection key={name} name={name} skill={{ ...skill, rows: [] }} onSee={show}><Tired skill={skill} /></SkillSection>;
-        return <SkillSection key={`${name}-${who}`} name={name} skill={mine(skill)} onSee={show} />;
+        const waits = (spots, say) => see({ who, measure: 'foot_back', title: 'Back in place', say, events: spots });
+        return (
+          <SkillSection key={`${name}-${who}`} name={name} skill={mine(skill)} onSee={show}>
+            {skill.places?.length > 0 && <WaitCourt places={skill.places} own={own} onSee={waits} />}
+          </SkillSection>
+        );
       })}
     </div>
   );

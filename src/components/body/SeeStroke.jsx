@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { Check, ChevronLeft, ChevronRight, Layers, Pause, Play, Users, X } from 'lucide-react';
 import Clip from './Clip.jsx';
 import Stage from './Stage.jsx';
+import { SpotCourt } from '../skills/WaitCourt.jsx';
 import Dialog from '../ui/dialog.jsx';
 import { Button } from '../ui/button.jsx';
 import { scoreOf, strokeName } from '../../lib/book.js';
@@ -69,7 +70,9 @@ export function StrokeViewer({ match, book, names, skills, who = 'you', rally, n
   const [key, setKey] = useState(measure);
   const [together, setTogether] = useState(false);
   const [beside, setBeside] = useState('world');
-  const well = measure === 'fool_other' ? null : ownBest(rowOf(skills?.[who], key), rally, n);
+  // where they stood is seen on a court, not next to another body
+  const spot = key === 'foot_back' && skills?.[who]?.skills?.footwork?.places?.flatMap((p) => p.spots).find((s) => s.rally === rally && s.n === n);
+  const well = spot || measure === 'fool_other' ? null : ownBest(rowOf(skills?.[who], key), rally, n);
   const world = SHOWN[key]?.best !== false;                                                // the best of the world can be shown for it
   const own = well && (beside === 'own' || !world) ? well : null;
   const { point, stroke, view, waits, side, zero, film, bodies: bodiesAt, checks, from } = useStroke({ match, book, names, skills, who, rally, n, measure: key, first: measure, own });
@@ -96,6 +99,7 @@ export function StrokeViewer({ match, book, names, skills, who = 'you', rally, n
           {bodies.length ? <Stage bodies={bodies} t={t} turn={turn} onTurn={setTurn} together={together && bodies.length > 1} mark={near ? view.mark : null} height={430} />
             : <p className="flex h-[430px] items-center justify-center px-8 text-center text-[15px] text-muted-foreground">{film === undefined ? 'Loading …' : 'The body could not be seen well enough in this moment. The video shows it.'}</p>}
           {bodies.length > 0 && <p className="pointer-events-none absolute left-4 top-3 text-[13px] text-muted-foreground">Drag to walk around</p>}
+          {spot && <SpotCourt spot={spot} className="pointer-events-none absolute right-3 top-3 w-[104px] sm:right-6 sm:top-1/2 sm:w-[184px] sm:-translate-y-1/2" />}
         </div>
       </div>
 

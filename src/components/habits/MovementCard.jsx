@@ -29,7 +29,6 @@ export default function MovementCard({ player, name, reference, colour }) {
             <div className="grid flex-1 grid-cols-2 gap-2 self-start">
               {[
                 ['Base from net', `${mv.base.depthFromNetM} m`, refM.baseDepth != null ? `pros ${refM.baseDepth} m` : null],
-                ['Recovered to base', pct(mv.recovery.rate), refM.recoveryRate != null ? `pros ${pct(refM.recoveryRate)}` : null],
                 ['First move after their hit', mv.reaction ? `${mv.reaction.medianSec}s` : '—', refM.reactionSec != null ? `pros ${refM.reactionSec}s` : null],
                 ['Settled at their contact', pct(fw?.readyAtContact?.rate), refF.readyRate?.[side] != null ? `pros ${pct(refF.readyRate[side])}` : null],
                 ['Lunge stride', fw?.lunge ? `${fw.lunge.medianStrideM} m` : '—', refF.lungeStrideM != null ? `pros ${refF.lungeStrideM} m` : null],

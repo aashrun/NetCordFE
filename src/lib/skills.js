@@ -2,7 +2,7 @@
 export const SKILLS = ['reaction', 'footwork', 'technique', 'grip', 'endurance', 'deception'];
 export const SKILL = {
   reaction: { title: 'Reaction', text: 'How soon you are on your way after the opponent has hit.' },
-  footwork: { title: 'Footwork', text: 'To the shuttle, through the lunge and back to the middle.' },
+  footwork: { title: 'Footwork', text: 'To the shuttle, through the lunge and back in place.' },
   technique: { title: 'Technique', text: 'What your body does when you hit, and while you wait.' },
   grip: { title: 'Grip', text: 'Which side of the racket you use where, and what comes of it.' },
   endurance: { title: 'Endurance', text: 'You against yourself: fresh and tired.' },
