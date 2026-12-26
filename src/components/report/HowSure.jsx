@@ -121,6 +121,11 @@ export default function HowSure({ match, report, book, names, onCheck = null }) 
               Both players wear nearly the same clothes. If they changed ends in this video, we could not see it, and the numbers of the two are mixed up.
             </p>
           )}
+          {view.converted > 0 && (
+            <p className="mt-4 rounded-lg bg-warning-subtle px-4 py-3 text-sm leading-6 text-foreground">
+              About {view.converted} of 10 pictures in this video only show the one before once more. It was converted or recorded from a screen, so strokes are missing in this report.
+            </p>
+          )}
           {book?.points.length > 0 && (
             <p className="mt-4 text-sm leading-6 text-muted-foreground">
               Who won a rally: the one who serves next, and from the side the score says. Both have to fit. The speed of the shuttle off the racket is good to about 10%.
